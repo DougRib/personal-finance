@@ -4,6 +4,7 @@ import { useCards } from '../../lib/queries';
 import { Button } from '../../ui/Button';
 import { Choice } from '../../ui/Choice';
 import { Screen, Status } from '../../ui/Screen';
+import { Presence } from '../../ui/motion';
 import { Txt } from '../../ui/Txt';
 import { TransactionSheet } from '../transactions/TransactionSheet';
 import { CardSheet } from './CardSheet';
@@ -42,9 +43,13 @@ export function CardsScreen() {
           <InvoicePanel key={card.id} card={card} />
         </>
       ) : null}
-      {sheet === 'new' ? <CardSheet onClose={close} /> : null}
-      {sheet === 'purchase' && card ? <TransactionSheet cardId={card.id} onClose={close} /> : null}
-      {sheet && typeof sheet === 'object' ? <CardSheet card={sheet} onClose={close} /> : null}
+      <Presence>
+        {sheet === 'purchase' && card ? (
+          <TransactionSheet cardId={card.id} onClose={close} />
+        ) : sheet && sheet !== 'purchase' ? (
+          <CardSheet card={sheet === 'new' ? undefined : sheet} onClose={close} />
+        ) : null}
+      </Presence>
     </Screen>
   );
 }

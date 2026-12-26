@@ -1,7 +1,8 @@
 import { dueDateIn, formatBRL, monthName, monthOf, sumCents, todayISO, type Cents, type ISODate } from '@mywallet/domain';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { radius, space, useTheme } from '../../ui/theme';
+import { Glass } from '../../ui/Glass';
+import { space, useTheme } from '../../ui/theme';
 import { Txt } from '../../ui/Txt';
 export interface DueItem {
   id: string;
@@ -24,7 +25,7 @@ export function DueRuler({ items }: { items: DueItem[] }) {
   const detail = selected ? onDay(selected) : [];
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+    <Glass style={styles.card}>
       <Txt variant="heading">{`Vencimentos de ${monthName(month)}`}</Txt>
       <View style={styles.days}>
         {Array.from({ length: days }, (_, index) => {
@@ -45,8 +46,8 @@ export function DueRuler({ items }: { items: DueItem[] }) {
             >
               {due.length ? (
                 <View style={styles.mark}>
-                  <View style={[styles.head, { borderColor: color, backgroundColor: paid ? color : colors.surface }]} />
-                  <View style={{ width: 3, borderRadius: 2, height: 10 + Math.sqrt(total / max) * 80, backgroundColor: late ? colors.late : colors.soft }} />
+                  <View style={[styles.head, { borderColor: color, backgroundColor: paid ? color : 'transparent' }]} />
+                  <View style={{ width: 3, borderRadius: 2, height: 10 + Math.sqrt(total / max) * 80, backgroundColor: late ? colors.late : colors.accent, opacity: late ? 1 : 0.5 }} />
                 </View>
               ) : null}
               <View style={[styles.number, { borderTopColor: colors.line }]}>
@@ -66,12 +67,12 @@ export function DueRuler({ items }: { items: DueItem[] }) {
             ? 'Cheia: paga. Vazada: a pagar. Vermelha: atrasada. Toque para ver.'
             : 'Nenhuma conta neste mês.'}
       </Txt>
-    </View>
+    </Glass>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, padding: space.lg, gap: space.md },
+  card: { padding: space.lg, gap: space.md },
   days: { flexDirection: 'row', height: 130, alignItems: 'stretch' },
   day: { flex: 1, minWidth: 0, justifyContent: 'flex-end', alignItems: 'center' },
   mark: { alignItems: 'center', width: '100%' },

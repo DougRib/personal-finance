@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useAccounts } from '../../lib/queries';
 import { Button } from '../../ui/Button';
 import { Screen, Status } from '../../ui/Screen';
+import { Presence } from '../../ui/motion';
 import { Txt } from '../../ui/Txt';
 import { AccountList } from './AccountList';
 import { AccountSheet } from './AccountSheet';
@@ -33,9 +34,13 @@ export function AccountsScreen() {
           <AccountList accounts={accounts} onPress={setSheet} />
         </>
       ) : null}
-      {sheet === 'transfer' ? <TransferSheet onClose={close} /> : null}
-      {sheet === 'new' ? <AccountSheet onClose={close} /> : null}
-      {sheet && typeof sheet === 'object' ? <AccountSheet account={sheet} onClose={close} /> : null}
+      <Presence>
+        {sheet === 'transfer' ? (
+          <TransferSheet onClose={close} />
+        ) : sheet ? (
+          <AccountSheet account={sheet === 'new' ? undefined : sheet} onClose={close} />
+        ) : null}
+      </Presence>
     </Screen>
   );
 }

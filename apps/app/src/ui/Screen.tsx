@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from './Button';
+import { Appear, Presence } from './motion';
 import { space, useTheme } from './theme';
 import { Txt } from './Txt';
 
@@ -8,12 +9,21 @@ export function Screen({ title, actions, children }: { title?: string; actions?:
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {title || actions ? (
-        <View style={styles.header}>
+        <Appear style={styles.header}>
           {title ? <Txt variant="title" accessibilityRole="header">{title}</Txt> : <View />}
           <View style={styles.actions}>{actions}</View>
-        </View>
+        </Appear>
       ) : null}
-      {children}
+      {Children.toArray(children).map((child, index) =>
+        // As folhas cuidam da própria animação e não ocupam lugar na tela.
+        isValidElement(child) && child.type === Presence ? (
+          child
+        ) : (
+          <Appear key={isValidElement(child) ? child.key : index} order={index + 1}>
+            {child}
+          </Appear>
+        ),
+      )}
     </ScrollView>
   );
 }
@@ -33,7 +43,7 @@ export function Status({ loading, error, onRetry }: { loading: boolean; error: E
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { padding: space.lg, paddingBottom: space.xxl * 2, gap: space.xl, width: '100%', maxWidth: 1000, alignSelf: 'center' },
+  content: { padding: space.lg, paddingBottom: space.xxl * 4, gap: space.xl, width: '100%', maxWidth: 1080, alignSelf: 'center' },
   header: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   error: { alignItems: 'flex-start', gap: space.sm },

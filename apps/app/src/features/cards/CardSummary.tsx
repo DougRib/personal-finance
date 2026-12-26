@@ -2,6 +2,7 @@ import type { Card } from '@mywallet/contracts';
 import { formatBRL } from '@mywallet/domain';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '../../ui/Button';
+import { Glass } from '../../ui/Glass';
 import { radius, space, useTheme } from '../../ui/theme';
 import { Txt } from '../../ui/Txt';
 
@@ -12,7 +13,7 @@ export function CardSummary({ card, onEdit }: { card: Card; onEdit(): void }) {
   const used = Math.min(1, Math.max(0, card.usedCents / card.limitCents));
 
   return (
-    <View style={[styles.box, { backgroundColor: colors.surface }]}>
+    <Glass style={styles.box}>
       <View style={styles.header}>
         <View>
           <Txt variant="heading">{card.name}</Txt>
@@ -27,12 +28,12 @@ export function CardSummary({ card, onEdit }: { card: Card; onEdit(): void }) {
         {`${formatBRL(card.usedCents)} usados de ${formatBRL(card.limitCents)}. ` +
           (available < 0 ? `Passou ${formatBRL(-available)}.` : `Disponível ${formatBRL(available)}.`)}
       </Txt>
-    </View>
+    </Glass>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: radius.lg, padding: space.lg, gap: space.md },
+  box: { padding: space.lg, gap: space.md },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.md },
   track: { height: 8, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: 8, borderRadius: radius.pill },

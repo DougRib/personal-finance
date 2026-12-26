@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Tap } from './Tap';
 import { radius, space, useTheme } from './theme';
 import { Txt } from './Txt';
 
@@ -22,16 +23,16 @@ export function Choice<T extends string | null>({ label, options, value, onChang
         {options.map((option) => {
           const selected = option.value === value;
           return (
-            <Pressable
+            <Tap
               key={String(option.value)}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
               aria-checked={selected}
               onPress={() => onChange(option.value)}
-              style={[styles.chip, { borderColor: selected ? colors.accent : colors.line, backgroundColor: selected ? colors.wash : 'transparent' }]}
+              style={[styles.chip, { borderColor: selected ? colors.accent : colors.line, backgroundColor: selected ? colors.wash : colors.field }]}
             >
               <Txt variant={selected ? 'strong' : 'body'}>{option.label}</Txt>
-            </Pressable>
+            </Tap>
           );
         })}
       </View>

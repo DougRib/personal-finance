@@ -2,6 +2,7 @@ import { Text, type TextProps, type TextStyle } from 'react-native';
 import { useTheme } from './theme';
 
 const variants = {
+  display: { fontSize: 52, lineHeight: 60, fontWeight: '800', letterSpacing: -1.8 },
   hero: { fontSize: 42, lineHeight: 48, fontWeight: '700', letterSpacing: -1.2 },
   title: { fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: -0.6 },
   heading: { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.2 },

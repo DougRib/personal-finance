@@ -1,13 +1,14 @@
 import { addMonths, monthName, type Month } from '@mywallet/domain';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Tap } from './Tap';
 import { space } from './theme';
 import { Txt } from './Txt';
 
 export function MonthSwitcher({ month, onChange }: { month: Month; onChange(month: Month): void }) {
   const step = (amount: number, label: string, symbol: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onChange(addMonths(month, amount))} style={styles.arrow}>
+    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={() => onChange(addMonths(month, amount))} style={styles.arrow}>
       <Txt variant="title" tone="accent">{symbol}</Txt>
-    </Pressable>
+    </Tap>
   );
   return (
     <View style={styles.wrap}>
@@ -20,6 +21,6 @@ export function MonthSwitcher({ month, onChange }: { month: Month; onChange(mont
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  arrow: { width: 44, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   label: { minWidth: 160, textAlign: 'center' },
 });

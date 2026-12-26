@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button';
 import { EmptyRow, Group, Row } from '../../ui/Group';
 import { MonthSwitcher } from '../../ui/MonthSwitcher';
 import { Status } from '../../ui/Screen';
+import { Presence } from '../../ui/motion';
 import { space } from '../../ui/theme';
 import { Txt } from '../../ui/Txt';
 import { InvoicePaySheet } from './InvoicePaySheet';
@@ -69,8 +70,8 @@ export function InvoicePanel({ card }: { card: Card }) {
               />
             ))}
           </Group>
-          {paying ? <InvoicePaySheet invoice={invoice} onClose={() => setPaying(false)} /> : null}
-          {open ? <PurchaseSheet item={open} onClose={() => setOpen(null)} /> : null}
+          <Presence>{paying ? <InvoicePaySheet invoice={invoice} onClose={() => setPaying(false)} /> : null}</Presence>
+          <Presence>{open ? <PurchaseSheet item={open} onClose={() => setOpen(null)} /> : null}</Presence>
         </>
       ) : null}
     </View>

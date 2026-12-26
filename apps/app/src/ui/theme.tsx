@@ -2,42 +2,79 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useColorScheme } from 'react-native';
 import { storage } from '../lib/storage';
 
-/** Todas as cores do app. Cada tema muda só o acento. */
+/**
+ * Todas as cores do app. O fundo é um gradiente com manchas de cor, nunca branco chapado,
+ * e as superfícies são vidro translúcido por cima dele. Cada tema muda só o acento.
+ */
+// Texto e brilho sobre o cartão de destaque, que é escuro nos dois temas.
+const onHero = { onHero: '#FFFFFF', heroGlow: 'rgba(255,255,255,0.14)' };
+
 const neutrals = {
   light: {
-    bg: '#ECEDEA', surface: '#F8F8F5', raised: '#FFFFFF', ink: '#222228', muted: '#5A5C66', line: '#DCDDD8',
-    paid: '#2E6F52', late: '#A63A2A', onAccent: '#FFFFFF',
-    // Gráfico de entradas e saídas: par fixo, distinguível com daltonismo.
-    chartIn: '#008A63', chartOut: '#B35C00',
+    ...onHero,
+    bg: '#E5E2F1',
+    backdrop: ['#E3DFF2', '#DAE7F1', '#EFE0E9'],
+    blobs: ['#A993F5', '#7FD3E6', '#F6A8C8'],
+    glass: 'rgba(255,255,255,0.50)',
+    glassEdge: 'rgba(255,255,255,0.78)',
+    raised: 'rgba(243,241,251,0.88)',
+    field: 'rgba(255,255,255,0.62)',
+    ink: '#1D1B2E',
+    muted: '#54516A',
+    line: 'rgba(45,35,90,0.11)',
+    shadow: 'rgba(62,45,120,0.14)',
+    paid: '#1C7553',
+    late: '#B0362C',
+    // Entradas e saídas: par fixo, distinguível com daltonismo.
+    chartIn: '#008A63',
+    chartOut: '#B35C00',
+    // Categorias, na ordem validada para daltonismo; o que passar de cinco vira "Outras".
+    series: ['#5B4BD6', '#0E8F7E', '#C4740E', '#2F7FB8', '#B83D7A'],
+    rest: '#8E8BA3',
   },
   dark: {
-    bg: '#17161A', surface: '#201F24', raised: '#29272E', ink: '#E6E4E9', muted: '#A5A3AD', line: '#33313A',
-    paid: '#7FC4A0', late: '#EC9783', onAccent: '#1B1A1F',
-    chartIn: '#1A9E74', chartOut: '#C9741F',
+    ...onHero,
+    bg: '#15121F',
+    backdrop: ['#15121F', '#101B2B', '#1F1426'],
+    blobs: ['#5A3FC0', '#0E6F8F', '#94306C'],
+    glass: 'rgba(255,255,255,0.07)',
+    glassEdge: 'rgba(255,255,255,0.13)',
+    raised: 'rgba(34,30,52,0.92)',
+    field: 'rgba(255,255,255,0.08)',
+    ink: '#EEEBF8',
+    muted: '#B0ACC8',
+    line: 'rgba(255,255,255,0.11)',
+    shadow: 'rgba(0,0,0,0.35)',
+    paid: '#72D3A8',
+    late: '#FF9C8C',
+    chartIn: '#1A9E74',
+    chartOut: '#C9741F',
+    series: ['#8E7CF0', '#1FA38F', '#C4801A', '#3F93CF', '#D45C9C'],
+    rest: '#76728E',
   },
 };
 
 export const accents = {
-  jabuticaba: {
-    label: 'Jabuticaba',
-    light: { accent: '#6B3463', soft: '#B883AE', wash: '#EFE5ED' },
-    dark: { accent: '#C48EBB', soft: '#8A547F', wash: '#342632' },
+  ametista: {
+    label: 'Ametista',
+    light: { accent: '#5A43C4', gradient: ['#5A43C4', '#8C47B5'], hero: ['#5A43C4', '#8C47B5'], wash: 'rgba(90,67,196,0.13)', onAccent: '#FFFFFF' },
+    dark: { accent: '#BCAAFF', gradient: ['#B3A0FF', '#EDA2DA'], hero: ['#4B37A8', '#7A3478'], wash: 'rgba(188,170,255,0.18)', onAccent: '#1A1430' },
   },
-  mare: {
-    label: 'Maré',
-    light: { accent: '#1F567A', soft: '#5E9CC4', wash: '#E2ECF2' },
-    dark: { accent: '#7FB6DB', soft: '#3F7597', wash: '#1F2F3A' },
+  oceano: {
+    label: 'Oceano',
+    light: { accent: '#15608F', gradient: ['#15608F', '#0F766E'], hero: ['#15608F', '#0F766E'], wash: 'rgba(21,96,143,0.13)', onAccent: '#FFFFFF' },
+    dark: { accent: '#8ACBF5', gradient: ['#83C6F4', '#73E0CC'], hero: ['#155783', '#0F6B62'], wash: 'rgba(138,203,245,0.17)', onAccent: '#0B1C28' },
   },
-  grafite: {
-    label: 'Grafite',
-    light: { accent: '#454B5C', soft: '#8D95AA', wash: '#E6E8ED' },
-    dark: { accent: '#AFB7CC', soft: '#646C84', wash: '#2B2D37' },
+  aurora: {
+    label: 'Aurora',
+    light: { accent: '#9C2F63', gradient: ['#9C2F63', '#B4502A'], hero: ['#9C2F63', '#B4502A'], wash: 'rgba(156,47,99,0.12)', onAccent: '#FFFFFF' },
+    dark: { accent: '#FFA3C6', gradient: ['#FF9EC3', '#FFBE8F'], hero: ['#87285A', '#94452A'], wash: 'rgba(255,163,198,0.17)', onAccent: '#2A0E1C' },
   },
 };
 
 export type AccentName = keyof typeof accents;
 export type Mode = 'system' | 'light' | 'dark';
-export type Colors = typeof neutrals.light & (typeof accents)['jabuticaba']['light'];
+export type Colors = typeof neutrals.light & (typeof accents)['ametista']['light'];
 
 interface Theme {
   colors: Colors;
@@ -52,7 +89,7 @@ const ThemeContext = createContext<Theme | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const [accentName, setAccentName] = useState<AccentName>('jabuticaba');
+  const [accentName, setAccentName] = useState<AccentName>('ametista');
   const [mode, setModeState] = useState<Mode>('system');
 
   useEffect(() => {
@@ -88,6 +125,6 @@ export function useTheme(): Theme {
 }
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
-export const radius = { sm: 10, md: 14, lg: 20, pill: 999 };
+export const radius = { sm: 12, md: 18, lg: 26, pill: 999 };
 /** A partir daqui a navegação vai para a lateral. */
 export const WIDE = 860;

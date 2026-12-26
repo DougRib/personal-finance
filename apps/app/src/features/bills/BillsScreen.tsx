@@ -6,6 +6,7 @@ import { Choice } from '../../ui/Choice';
 import { MonthSwitcher } from '../../ui/MonthSwitcher';
 import { Screen, Status } from '../../ui/Screen';
 import { Txt } from '../../ui/Txt';
+import { Presence } from '../../ui/motion';
 import { BillSheet } from './BillSheet';
 import { OccurrenceList } from './OccurrenceList';
 
@@ -35,7 +36,7 @@ export function BillsScreen() {
           <OccurrenceList items={items} empty="Nenhuma conta neste mês." />
         </>
       ) : null}
-      {adding ? <BillSheet direction={direction} onClose={() => setAdding(false)} /> : null}
+      <Presence>{adding ? <BillSheet direction={direction} onClose={() => setAdding(false)} /> : null}</Presence>
     </Screen>
   );
 }

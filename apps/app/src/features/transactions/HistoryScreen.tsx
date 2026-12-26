@@ -10,6 +10,7 @@ import { EmptyRow, Group, Row } from '../../ui/Group';
 import { MonthSwitcher } from '../../ui/MonthSwitcher';
 import { Screen, Status } from '../../ui/Screen';
 import { Sheet } from '../../ui/Sheet';
+import { Presence } from '../../ui/motion';
 import { Txt } from '../../ui/Txt';
 import { TransactionSheet } from './TransactionSheet';
 
@@ -56,7 +57,8 @@ export function HistoryScreen() {
           ))}
         </Group>
       ) : null}
-      {adding ? <TransactionSheet onClose={() => setAdding(false)} /> : null}
+      <Presence>{adding ? <TransactionSheet onClose={() => setAdding(false)} /> : null}</Presence>
+      <Presence>
       {open ? (
         <Sheet title={open.description} onClose={() => setOpen(null)} error={remove.error?.message}>
           <Txt variant="hero">{formatBRL(open.amountCents)}</Txt>
@@ -71,6 +73,7 @@ export function HistoryScreen() {
           />
         </Sheet>
       ) : null}
+      </Presence>
     </Screen>
   );
 }

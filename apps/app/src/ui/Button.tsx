@@ -1,5 +1,8 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
+import { Icon, type IconName } from './Icon';
+import { Tap } from './Tap';
 import { radius, space, useTheme } from './theme';
 import { Txt } from './Txt';
 
@@ -8,21 +11,35 @@ interface Props {
   onPress(): void;
   variant?: 'primary' | 'secondary' | 'plain' | 'danger';
   busy?: boolean;
+  icon?: IconName;
 }
 
-export function Button({ label, onPress, variant = 'primary', busy = false }: Props) {
+export function Button({ label, onPress, variant = 'primary', busy = false, icon }: Props) {
   const { colors } = useTheme();
-  const background = { primary: colors.accent, secondary: colors.wash, plain: 'transparent', danger: 'transparent' }[variant];
   const tone = ({ primary: 'onAccent', secondary: 'accent', plain: 'accent', danger: 'late' } as const)[variant];
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       disabled={busy}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: background, opacity: pressed || busy ? 0.7 : 1 }]}
+      style={[
+        styles.button,
+        variant === 'secondary' && { backgroundColor: colors.glass, borderColor: colors.glassEdge, borderWidth: 1 },
+        busy && styles.busy,
+      ]}
     >
-      {busy ? <ActivityIndicator color={colors[tone]} /> : <Txt variant="strong" tone={tone}>{label}</Txt>}
-    </Pressable>
+      {variant === 'primary' ? (
+        <LinearGradient colors={colors.gradient as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.fill]} />
+      ) : null}
+      {busy ? (
+        <ActivityIndicator color={colors[tone]} />
+      ) : (
+        <>
+          {icon ? <Icon name={icon} size={18} tone={tone} /> : null}
+          <Txt variant="strong" tone={tone}>{label}</Txt>
+        </>
+      )}
+    </Tap>
   );
 }
 
@@ -35,5 +52,10 @@ export function ConfirmButton({ label, confirmLabel, onConfirm }: { label: strin
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: 44, paddingHorizontal: space.xl, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  button: {
+    minHeight: 46, paddingHorizontal: space.xl, borderRadius: radius.pill,
+    flexDirection: 'row', gap: space.sm, alignItems: 'center', justifyContent: 'center',
+  },
+  fill: { borderRadius: radius.pill },
+  busy: { opacity: 0.7 },
 });

@@ -6,7 +6,7 @@ import { EmptyRow, Group, Row } from '../../ui/Group';
 import { OccurrenceSheet } from './OccurrenceSheet';
 import { PaySheet } from './PaySheet';
 import { statusText } from './status';
-
+import { Presence } from '../../ui/motion';
 /** Contas com o círculo de pagar; tocar na linha abre os detalhes. */
 export function OccurrenceList({ title, items, empty }: { title?: string; items: Occurrence[]; empty: string }) {
   const [paying, setPaying] = useState<Occurrence | null>(null);
@@ -40,8 +40,8 @@ export function OccurrenceList({ title, items, empty }: { title?: string; items:
           );
         })}
       </Group>
-      {paying ? <PaySheet occurrence={paying} onClose={() => setPaying(null)} /> : null}
-      {open ? <OccurrenceSheet occurrence={open} onClose={() => setOpenId(null)} /> : null}
+      <Presence>{paying ? <PaySheet occurrence={paying} onClose={() => setPaying(null)} /> : null}</Presence>
+      <Presence>{open ? <OccurrenceSheet occurrence={open} onClose={() => setOpenId(null)} /> : null}</Presence>
     </>
   );
 }

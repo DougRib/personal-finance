@@ -6,6 +6,7 @@ import { useAction } from '../../lib/queries';
 import { useSession } from '../../lib/session';
 import { Button } from '../../ui/Button';
 import { Field } from '../../ui/Field';
+import { Presence } from '../../ui/motion';
 import { Sheet } from '../../ui/Sheet';
 import { space } from '../../ui/theme';
 import { Txt } from '../../ui/Txt';
@@ -78,8 +79,8 @@ export function TwoFactor() {
           <Button variant="secondary" label="Ativar" busy={start.isPending} onPress={() => start.mutate(undefined, { onSuccess: setSetup })} />
         )}
       </View>
-      {setup ? <EnableSheet setup={setup} onClose={() => setSetup(null)} /> : null}
-      {disabling ? <DisableSheet onClose={() => setDisabling(false)} /> : null}
+      <Presence>{setup ? <EnableSheet setup={setup} onClose={() => setSetup(null)} /> : null}</Presence>
+      <Presence>{disabling ? <DisableSheet onClose={() => setDisabling(false)} /> : null}</Presence>
     </View>
   );
 }

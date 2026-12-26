@@ -1,21 +1,30 @@
-import { Children, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Children, isValidElement, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { Glass } from './Glass';
+import { Tap } from './Tap';
 import { radius, space, useTheme } from './theme';
 import { Txt, type Tone } from './Txt';
 
-/** Lista agrupada, com linhas separadas por um traço. */
+/** Lista agrupada em vidro, com linhas separadas por um traço. Linhas entram e saem suavemente. */
 export function Group({ title, children }: { title?: string; children: ReactNode }) {
   const { colors } = useTheme();
   return (
     <View style={styles.wrap}>
       {title ? <Txt variant="heading">{title}</Txt> : null}
-      <View style={[styles.group, { backgroundColor: colors.surface }]}>
+      <Glass style={styles.group}>
         {Children.toArray(children).map((child, index) => (
-          <View key={index} style={index > 0 && { borderTopWidth: 1, borderTopColor: colors.line }}>
+          <Animated.View
+            key={isValidElement(child) ? child.key : index}
+            entering={FadeIn.delay(Math.min(index, 8) * 40).duration(300)}
+            exiting={FadeOut.duration(200)}
+            layout={LinearTransition.duration(220)}
+            style={index > 0 && { borderTopWidth: 1, borderTopColor: colors.line }}
+          >
             {child}
-          </View>
+          </Animated.View>
         ))}
-      </View>
+      </Glass>
     </View>
   );
 }
@@ -44,9 +53,9 @@ export function Row({ title, subtitle, subtitleTone = 'muted', value, valueTone 
     <View style={styles.row}>
       {left}
       {onPress ? (
-        <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.body, { opacity: pressed ? 0.6 : 1 }]}>
+        <Tap accessibilityRole="button" effect="glow" onPress={onPress} style={styles.body}>
           {content}
-        </Pressable>
+        </Tap>
       ) : (
         <View style={styles.body}>{content}</View>
       )}
@@ -64,9 +73,9 @@ export function EmptyRow({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: space.md },
-  group: { borderRadius: radius.md, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 64 },
-  body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
+  group: { overflow: 'hidden', paddingVertical: space.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, minHeight: 66 },
+  body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.sm, borderRadius: radius.sm },
   grow: { flex: 1, minWidth: 0 },
   empty: { padding: space.lg },
 });

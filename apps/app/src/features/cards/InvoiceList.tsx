@@ -6,7 +6,7 @@ import { Group, Row } from '../../ui/Group';
 import { CheckButton } from '../../ui/CheckButton';
 import { InvoicePaySheet } from './InvoicePaySheet';
 import { invoiceText } from './status';
-
+import { Presence } from '../../ui/motion';
 /** Faturas no painel, com o mesmo círculo de pagar das contas. */
 export function InvoiceList({ invoices }: { invoices: Invoice[] }) {
   const [paying, setPaying] = useState<Invoice | null>(null);
@@ -37,7 +37,7 @@ export function InvoiceList({ invoices }: { invoices: Invoice[] }) {
           );
         })}
       </Group>
-      {paying ? <InvoicePaySheet invoice={paying} onClose={() => setPaying(null)} /> : null}
+      <Presence>{paying ? <InvoicePaySheet invoice={paying} onClose={() => setPaying(null)} /> : null}</Presence>
     </>
   );
 }
