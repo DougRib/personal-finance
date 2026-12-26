@@ -7,6 +7,9 @@ import { storage } from './storage';
 interface Session {
   status: 'loading' | 'signedOut' | 'signedIn';
   user: User | null;
+  /** Nome a saudar logo após entrar; null quando não há apresentação a mostrar. */
+  greeting: string | null;
+  endGreeting(): void;
   signIn(result: AuthResult): Promise<void>;
   signOut(): Promise<void>;
   /** Encerra localmente, quando o servidor já não reconhece a sessão. */
@@ -27,12 +30,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const [status, setStatus] = useState<Session['status']>('loading');
   const [user, setUser] = useState<User | null>(null);
+  const [greeting, setGreeting] = useState<string | null>(null);
+  const endGreeting = useCallback(() => setGreeting(null), []);
 
   const forget = useCallback(async () => {
     connection.token = null;
     await storage.set(TOKEN_KEY, null);
     client.clear();
     setUser(null);
+    setGreeting(null);
     setStatus('signedOut');
   }, [client]);
 
@@ -54,12 +60,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       user,
+      greeting,
+      endGreeting,
       refresh,
       forget,
       async signIn(result) {
         connection.token = result.token ?? null;
         if (result.token) await storage.set(TOKEN_KEY, result.token);
         setUser(result.user);
+        // Só o primeiro nome, para a saudação caber em qualquer tela.
+        setGreeting(result.user.name?.split(' ')[0] ?? '');
         setStatus('signedIn');
       },
       async signOut() {
@@ -67,7 +77,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await forget();
       },
     }),
-    [status, user, refresh, forget],
+    [status, user, greeting, endGreeting, refresh, forget],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

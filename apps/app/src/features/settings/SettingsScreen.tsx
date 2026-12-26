@@ -6,11 +6,14 @@ import { useSession } from '../../lib/session';
 import { Button } from '../../ui/Button';
 import { Choice } from '../../ui/Choice';
 import { Field } from '../../ui/Field';
+import { Glass } from '../../ui/Glass';
+import { Presence } from '../../ui/motion';
 import { Screen } from '../../ui/Screen';
 import { Sheet } from '../../ui/Sheet';
 import { accents, space, useTheme, type AccentName } from '../../ui/theme';
 import { Txt } from '../../ui/Txt';
 import { exportData } from './exportData';
+import { ProfileName } from './ProfileName';
 import { TwoFactor } from './TwoFactor';
 
 function DeleteSheet({ onClose }: { onClose(): void }) {
@@ -40,8 +43,14 @@ export function SettingsScreen() {
 
   return (
     <Screen title="Ajustes">
-      <Txt tone="muted">{session.user?.email}</Txt>
-      <Choice
+      <Glass style={styles.card}>
+        <Txt variant="heading">Perfil</Txt>
+        <Txt tone="muted">{session.user?.email}</Txt>
+        <ProfileName />
+      </Glass>
+      <Glass style={styles.card}>
+        <Txt variant="heading">Visual</Txt>
+        <Choice
         label="Cor"
         options={Object.entries(accents).map(([value, accent]) => ({ value: value as AccentName, label: accent.label }))}
         value={theme.accentName}
@@ -53,24 +62,27 @@ export function SettingsScreen() {
         value={theme.mode}
         onChange={theme.setMode}
       />
-      <TwoFactor />
-      <View style={styles.block}>
+      </Glass>
+      <Glass style={styles.card}>
+        <TwoFactor />
+      </Glass>
+      <Glass style={styles.card}>
         <Txt variant="heading">Seus dados</Txt>
         {download.error ? <Txt tone="late">{download.error.message}</Txt> : null}
         <View style={styles.actions}>
           <Button variant="secondary" label="Exportar" busy={download.isPending} onPress={() => download.mutate()} />
           <Button variant="danger" label="Excluir tudo" onPress={() => setDeleting(true)} />
         </View>
-      </View>
+      </Glass>
       <View style={styles.actions}>
-        <Button variant="plain" label="Sair" onPress={() => void session.signOut()} />
+        <Button variant="secondary" icon="log-out-outline" label="Sair" onPress={() => void session.signOut()} />
       </View>
-      {deleting ? <DeleteSheet onClose={() => setDeleting(false)} /> : null}
+      <Presence>{deleting ? <DeleteSheet onClose={() => setDeleting(false)} /> : null}</Presence>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  block: { gap: space.sm },
+  card: { padding: space.lg, gap: space.md },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

@@ -3,14 +3,16 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Welcome } from '../src/features/welcome/Welcome';
 import { APP_NAME } from '../src/lib/config';
 import { SessionProvider, useSession } from '../src/lib/session';
+import { Presence } from '../src/ui/motion';
 import { ThemeProvider, useTheme } from '../src/ui/theme';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000 } } });
 
 function Routes() {
-  const { status } = useSession();
+  const { status, greeting, endGreeting } = useSession();
   const { colors, scheme } = useTheme();
   if (status === 'loading') {
     return (
@@ -30,6 +32,7 @@ function Routes() {
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
       </Stack>
+      <Presence>{greeting !== null ? <Welcome name={greeting} onDone={endGreeting} /> : null}</Presence>
     </>
   );
 }
