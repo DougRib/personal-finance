@@ -1,3 +1,4 @@
+export * from './alert';
 export * from './bills';
 export * from './calendar';
 export * from './card';

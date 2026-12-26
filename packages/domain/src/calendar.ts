@@ -53,3 +53,6 @@ const MONTH_NAMES = [
 ];
 
 export const monthName = (month: Month): string => MONTH_NAMES[Number(month.slice(5, 7)) - 1] ?? '';
+
+export const addDays = (date: ISODate, amount: number): ISODate =>
+  new Date(Date.parse(date) + amount * 86_400_000).toISOString().slice(0, 10);
