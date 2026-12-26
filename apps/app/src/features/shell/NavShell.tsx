@@ -1,69 +1,130 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, usePathname } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_NAME } from '../../lib/config';
+import { useSession } from '../../lib/session';
+import { Aurora } from '../../ui/Aurora';
+import { Glass } from '../../ui/Glass';
+import { Icon, type IconName } from '../../ui/Icon';
+import { Presence } from '../../ui/motion';
+import { Sheet } from '../../ui/Sheet';
+import { Tap } from '../../ui/Tap';
 import { radius, space, useTheme, WIDE } from '../../ui/theme';
 import { Txt } from '../../ui/Txt';
 
 const SECTIONS = [
-  { href: '/', label: 'Início' },
-  { href: '/bills', label: 'Contas' },
-  { href: '/cards', label: 'Cartões' },
-  { href: '/history', label: 'Histórico' },
-  { href: '/accounts', label: 'Bancos' },
-  { href: '/settings', label: 'Ajustes' },
+  { href: '/', label: 'Início', icon: 'home' },
+  { href: '/bills', label: 'Contas', icon: 'receipt' },
+  { href: '/cards', label: 'Cartões', icon: 'card' },
+  { href: '/history', label: 'Histórico', icon: 'time' },
+  { href: '/accounts', label: 'Bancos', icon: 'wallet' },
+  { href: '/settings', label: 'Ajustes', icon: 'settings' },
 ] as const;
 
-/** Barra lateral em telas largas; barra de abas embaixo no celular. */
+/** No celular a barra mostra o que mais se usa; o resto fica no menu. */
+const TABS = ['/', '/cards', '/bills', '/history'];
+
+type Section = (typeof SECTIONS)[number];
+
+function NavLink({ section, active, stacked, onPress }: { section: Section; active: boolean; stacked?: boolean; onPress?(): void }) {
+  const { colors } = useTheme();
+  const tone = active ? 'onAccent' : 'muted';
+  return (
+    <Tap
+      accessibilityRole="link"
+      aria-current={active ? 'page' : undefined}
+      effect={active ? 'lift' : 'glow'}
+      onPress={() => {
+        onPress?.();
+        router.replace(section.href);
+      }}
+      style={stacked ? styles.tab : styles.item}
+    >
+      {active ? (
+        <LinearGradient colors={colors.gradient as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.pill]} />
+      ) : null}
+      <Icon name={(active ? section.icon : `${section.icon}-outline`) as IconName} size={stacked ? 22 : 20} tone={tone} />
+      <Txt variant={active ? 'strong' : 'body'} tone={tone} style={stacked && styles.tabText}>
+        {section.label}
+      </Txt>
+    </Tap>
+  );
+}
+
+/** Barra lateral em telas largas; barra flutuante com menu no celular e em janelas estreitas. */
 export function NavShell({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
+  const session = useSession();
   const wide = useWindowDimensions().width >= WIDE;
   const insets = useSafeAreaInsets();
   const path = usePathname();
-
-  const items = SECTIONS.map(({ href, label }) => {
-    const active = path === href;
-    return (
-      <Pressable
-        key={href}
-        accessibilityRole="link"
-        aria-current={active ? 'page' : undefined}
-        onPress={() => router.replace(href)}
-        style={[wide ? styles.sideItem : styles.tabItem, active && { backgroundColor: colors.wash }]}
-      >
-        <Txt variant={active ? 'strong' : 'body'} tone={active ? 'ink' : 'muted'} style={!wide && styles.tabText}>
-          {label}
-        </Txt>
-      </Pressable>
-    );
-  });
+  const [menu, setMenu] = useState(false);
+  const close = () => setMenu(false);
+  const inTabs = TABS.includes(path);
 
   return (
-    <View style={[styles.fill, wide && styles.row, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
-      {wide ? (
-        <View style={[styles.side, { borderRightColor: colors.line }]}>
-          <Txt variant="title" tone="accent" style={styles.brand}>{APP_NAME}</Txt>
-          {items}
-        </View>
-      ) : null}
-      <View style={styles.fill}>{children}</View>
-      {wide ? null : (
-        <View style={[styles.tabs, { backgroundColor: colors.raised, borderTopColor: colors.line, paddingBottom: space.sm + insets.bottom }]}>
-          {items}
-        </View>
-      )}
-    </View>
+    <Aurora>
+      <View style={[styles.fill, wide && styles.row, { paddingTop: insets.top }]}>
+        {wide ? (
+          <Glass style={styles.side}>
+            <Txt variant="title" tone="accent" style={styles.brand}>{APP_NAME}</Txt>
+            {SECTIONS.map((section) => (
+              <NavLink key={section.href} section={section} active={path === section.href} />
+            ))}
+            <View style={styles.grow} />
+            <Txt variant="caption" tone="muted" numberOfLines={1} style={styles.who}>
+              {session.user?.name ?? session.user?.email}
+            </Txt>
+          </Glass>
+        ) : null}
+        <View style={styles.fill}>{children}</View>
+        {wide ? null : (
+          <Glass strong style={[styles.tabs, { bottom: space.md + insets.bottom }]}>
+            {SECTIONS.filter((s) => TABS.includes(s.href))
+              .sort((a, b) => TABS.indexOf(a.href) - TABS.indexOf(b.href))
+              .map((section) => (
+                <NavLink key={section.href} section={section} stacked active={path === section.href} />
+              ))}
+            <Tap accessibilityRole="button" effect="glow" onPress={() => setMenu(true)} style={styles.tab}>
+              <Icon name="menu" size={22} tone={inTabs ? 'muted' : 'accent'} />
+              <Txt tone={inTabs ? 'muted' : 'accent'} style={styles.tabText}>Menu</Txt>
+            </Tap>
+          </Glass>
+        )}
+      </View>
+      <Presence>
+        {menu && !wide ? (
+          <Sheet title="Menu" onClose={close}>
+            <Txt variant="caption" tone="muted">{session.user?.name ?? session.user?.email}</Txt>
+            <View style={styles.menu}>
+              {SECTIONS.map((section) => (
+                <NavLink key={section.href} section={section} active={path === section.href} onPress={close} />
+              ))}
+              <Tap accessibilityRole="button" effect="glow" onPress={() => void session.signOut()} style={styles.item}>
+                <Icon name="log-out-outline" tone="late" />
+                <Txt tone="late">Sair da conta</Txt>
+              </Tap>
+            </View>
+          </Sheet>
+        ) : null}
+      </Presence>
+    </Aurora>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  grow: { flex: 1 },
   row: { flexDirection: 'row' },
-  side: { width: 216, padding: space.md, paddingTop: space.xl, gap: space.xs, borderRightWidth: 1 },
+  side: { width: 224, margin: space.md, marginRight: 0, padding: space.md, paddingTop: space.xl, gap: space.xs },
   brand: { paddingHorizontal: space.md, paddingBottom: space.lg },
-  sideItem: { minHeight: 40, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.sm },
-  tabs: { flexDirection: 'row', paddingTop: space.sm, paddingHorizontal: space.xs, borderTopWidth: 1 },
-  tabItem: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
-  tabText: { fontSize: 12 },
+  who: { paddingHorizontal: space.md },
+  item: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, borderRadius: radius.sm },
+  pill: { borderRadius: radius.sm },
+  tabs: { position: 'absolute', left: space.md, right: space.md, flexDirection: 'row', padding: space.xs, gap: space.xs },
+  tab: { flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: radius.sm },
+  tabText: { fontSize: 11, lineHeight: 14 },
+  menu: { gap: space.xs },
 });
