@@ -62,6 +62,7 @@ export function HistoryScreen() {
           <Txt variant="hero">{formatBRL(open.amountCents)}</Txt>
           <Txt tone="muted">{details(open)}</Txt>
           {open.transferId ? <Txt tone="muted">Excluir remove os dois lados da transferência.</Txt> : null}
+          {open.cardId ? <Txt tone="muted">Excluir desfaz este pagamento da fatura.</Txt> : null}
           {open.occurrenceId ? <Txt tone="muted">Excluir reabre a conta que este lançamento pagou.</Txt> : null}
           <ConfirmButton
             label="Excluir lançamento"

@@ -10,6 +10,7 @@ import { Txt } from '../../ui/Txt';
 import { AccountList } from '../accounts/AccountList';
 import { AccountSheet } from '../accounts/AccountSheet';
 import { BillSheet } from '../bills/BillSheet';
+import { InvoiceList } from '../cards/InvoiceList';
 import { OccurrenceList } from '../bills/OccurrenceList';
 import { TransactionSheet } from '../transactions/TransactionSheet';
 import { CashflowChart } from './CashflowChart';
@@ -27,7 +28,8 @@ export function OverviewScreen() {
   const open = data?.occurrences.filter((o) => !o.paidOn) ?? [];
   const toPay = open.filter((o) => o.direction === 'pay');
   const toReceive = open.filter((o) => o.direction === 'receive');
-  const late = toPay.filter((o) => o.dueOn < todayISO()).length;
+  const invoices = data?.invoices ?? [];
+  const late = toPay.filter((o) => o.dueOn < todayISO()).length + invoices.filter((i) => i.status === 'late').length;
   const month = monthName(monthOf(todayISO()));
 
   if (!data || !accounts.data) {
@@ -70,10 +72,22 @@ export function OverviewScreen() {
         </View>
       )}
 
-      <DueRuler items={data.occurrences} />
+      <DueRuler
+        items={[
+          ...data.occurrences.filter((o) => o.direction === 'pay').map((o) => ({ ...o, paid: o.paidOn !== null })),
+          ...invoices.map((i) => ({
+            id: `${i.cardId}-${i.month}`,
+            name: `Fatura ${i.cardName}`,
+            dueOn: i.dueOn,
+            amountCents: i.totalCents,
+            paid: i.status === 'paid',
+          })),
+        ]}
+      />
 
       <View style={[styles.columns, wide && styles.columnsWide]}>
         <View style={[styles.column, wide && styles.main]}>
+          {invoices.length ? <InvoiceList invoices={invoices} /> : null}
           <OccurrenceList title="Próximos vencimentos" items={toPay} empty="Nada em aberto para este mês." />
           {toReceive.length ? <OccurrenceList title="A receber" items={toReceive} empty="" /> : null}
         </View>

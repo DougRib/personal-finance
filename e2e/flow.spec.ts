@@ -15,14 +15,19 @@ async function save(page: Page, button = 'Salvar') {
   await expect(dialog(page)).toHaveCount(0);
 }
 
-test('uso do dia a dia, do cadastro à exportação', async ({ page }) => {
+/** Junta os erros da página para conferir no final. */
+function watchErrors(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     // As respostas 401 antes do login são esperadas.
     if (message.type() === 'error' && !message.text().includes('401')) errors.push(message.text());
   });
+  return errors;
+}
 
+/** Cria o acesso e um banco com R$ 3.000,00. */
+async function start(page: Page) {
   await page.goto('/');
   await press(page, 'Primeiro uso: criar acesso');
   await page.getByLabel('E-mail').fill(email);
@@ -34,6 +39,11 @@ test('uso do dia a dia, do cadastro à exportação', async ({ page }) => {
   await dialog(page).getByLabel('Saldo atual').fill('3.000,00');
   await save(page);
   await expect(page.getByTestId('free')).toHaveText(money('3.000,00'));
+}
+
+test('uso do dia a dia, do cadastro à exportação', async ({ page }) => {
+  const errors = watchErrors(page);
+  await start(page);
 
   await press(page, 'Nova conta');
   await dialog(page).getByLabel('Nome').fill('Aluguel');
@@ -133,4 +143,86 @@ test('uso do dia a dia, do cadastro à exportação', async ({ page }) => {
   await expect(page.getByText('Entre na sua conta')).toBeVisible();
 
   expect(errors).toEqual([]);
+});
+
+// Roda depois do anterior, que apaga a conta e libera o cadastro de novo.
+test('cartão: compra parcelada, pagamento da fatura e sobra', async ({ page }) => {
+  const errors = watchErrors(page);
+  await start(page);
+
+  await go(page, 'Cartões');
+  await press(page, 'Novo cartão');
+  await dialog(page).getByLabel('Nome').fill('Roxo');
+  await dialog(page).getByLabel('Limite').fill('2.000,00');
+  // Fecha dia 1 e vence dia 28: uma compra do mês passado vence neste mês, em qualquer data do teste.
+  await dialog(page).getByLabel('Dia do fechamento').fill('1');
+  await dialog(page).getByLabel('Dia do vencimento').fill('28');
+  await save(page);
+
+  const now = new Date();
+  const lastMonth = new Date(now.getFullYear(), now.getMonth(), 0).toLocaleDateString('pt-BR');
+  await press(page, 'Nova compra');
+  await dialog(page).getByLabel('Valor total').fill('900,00');
+  await dialog(page).getByLabel('Descrição').fill('Notebook');
+  await dialog(page).getByLabel('Parcelas', { exact: true }).fill('3');
+  await dialog(page).getByLabel('Data da compra').fill(lastMonth);
+  await expect(dialog(page).getByTestId('invoice-preview')).toContainText(/3x de R\$\s300,00/);
+  await save(page);
+  await expect(page.getByTestId('invoice-total')).toHaveText(money('300,00'));
+  await expect(page.getByText(/900,00 usados de/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Notebook.*Parcela 1 de 3/ })).toBeVisible();
+  if (shots) await page.screenshot({ path: `${shots}/cartoes.png`, fullPage: true });
+
+  // Depois de pagar uma fatura fechada, a tela continua nela, com a opção de desfazer.
+  await press(page, 'Pagar fatura');
+  await save(page, 'Confirmar pagamento');
+  await expect(page.getByText(/600,00 usados de/)).toBeVisible();
+  await expect(page.getByText('Paga', { exact: true })).toBeVisible();
+  await press(page, 'Desfazer pagamento');
+  await expect(page.getByText(/900,00 usados de/)).toBeVisible();
+
+  await go(page, 'Início');
+  await expect(page.getByTestId('free')).toHaveText(money('2.700,00'));
+  if (shots) await page.screenshot({ path: `${shots}/inicio-fatura.png`, fullPage: true });
+  await press(page, 'Pagar fatura Roxo');
+  await save(page, 'Confirmar pagamento');
+  // O dinheiro saiu do banco e a pendência acabou: a sobra é a mesma.
+  await expect(page.getByTestId('free')).toHaveText(money('2.700,00'));
+  await expect(page.getByRole('button', { name: 'Ver fatura Roxo' })).toBeVisible();
+
+  await go(page, 'Cartões');
+  await expect(page.getByText(/600,00 usados de/)).toBeVisible();
+  await press(page, 'Próximo mês');
+  await expect(page.getByTestId('invoice-total')).toHaveText(money('300,00'));
+  await page.getByRole('button', { name: /Notebook/ }).click();
+  await dialog(page).getByRole('button', { name: 'Mover para a próxima fatura' }).click();
+  // A primeira parcela já está paga: mover deixaria aquela fatura paga a mais.
+  await expect(dialog(page).getByText(/fatura já paga/)).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Fechar' }).click();
+
+  await go(page, 'Histórico');
+  await expect(page.getByRole('button', { name: /Fatura Roxo.*300,00/ })).toBeVisible();
+
+  // Gasto no cartão pelo lançamento rápido do início.
+  await go(page, 'Início');
+  await press(page, 'Lançar gasto');
+  await dialog(page).getByLabel('Valor').fill('80');
+  await dialog(page).getByLabel('Descrição').fill('Farmácia');
+  await dialog(page).getByRole('radio', { name: 'Cartão Roxo' }).click();
+  await expect(dialog(page).getByTestId('invoice-preview')).toContainText('Entra na fatura de');
+  await save(page);
+
+  await go(page, 'Cartões');
+  await expect(page.getByText(/680,00 usados de/)).toBeVisible();
+  if (shots) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: `${shots}/cartoes-celular.png` });
+    await press(page, 'Nova compra');
+    await expect(dialog(page).getByLabel('Valor total')).toBeInViewport();
+    await page.waitForTimeout(600); // fim da animação da folha
+    await page.screenshot({ path: `${shots}/compra-celular.png` });
+  }
+
+  // O 409 de mover a parcela paga aparece no console do navegador.
+  expect(errors.filter((e) => !e.includes('409'))).toEqual([]);
 });

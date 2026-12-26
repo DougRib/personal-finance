@@ -1,4 +1,4 @@
-import type { Account, Bill, Category, Occurrence, Overview, Transaction } from '@mywallet/contracts';
+import type { Account, Bill, Card, Category, InvoiceDetail, Occurrence, Overview, Transaction } from '@mywallet/contracts';
 import { todayISO, type Month } from '@mywallet/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
@@ -14,6 +14,14 @@ export const useOccurrences = (month: Month) =>
   useQuery({
     queryKey: ['occurrences', month],
     queryFn: () => api<Occurrence[]>(`/occurrences?month=${month}&today=${todayISO()}`),
+  });
+
+export const useCards = () => useQuery({ queryKey: ['cards'], queryFn: () => api<Card[]>(`/cards?today=${todayISO()}`) });
+
+export const useInvoice = (cardId: string, month: Month) =>
+  useQuery({
+    queryKey: ['invoice', cardId, month],
+    queryFn: () => api<InvoiceDetail>(`/cards/${cardId}/invoices/${month}?today=${todayISO()}`),
   });
 
 export const useOverview = () =>

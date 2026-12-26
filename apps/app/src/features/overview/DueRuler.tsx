@@ -1,17 +1,22 @@
-import type { Occurrence } from '@mywallet/contracts';
-import { dueDateIn, formatBRL, monthName, monthOf, sumCents, todayISO } from '@mywallet/domain';
+import { dueDateIn, formatBRL, monthName, monthOf, sumCents, todayISO, type Cents, type ISODate } from '@mywallet/domain';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { radius, space, useTheme } from '../../ui/theme';
 import { Txt } from '../../ui/Txt';
-import { statusOf } from '../bills/status';
+export interface DueItem {
+  id: string;
+  name: string;
+  dueOn: ISODate;
+  amountCents: Cents;
+  paid: boolean;
+}
 
-/** Cada conta no dia em que vence: altura pelo valor, cheia quando paga. */
-export function DueRuler({ items }: { items: Occurrence[] }) {
+/** Cada conta ou fatura no dia em que vence: altura pelo valor, cheia quando paga. */
+export function DueRuler({ items }: { items: DueItem[] }) {
   const { colors } = useTheme();
   const today = todayISO();
   const month = monthOf(today);
-  const bills = items.filter((o) => o.direction === 'pay' && o.month === month);
+  const bills = items.filter((o) => monthOf(o.dueOn) === month);
   const [selected, setSelected] = useState<number | null>(null);
   const days = Number(dueDateIn(month, 31).slice(8));
   const onDay = (day: number) => bills.filter((o) => Number(o.dueOn.slice(8)) === day);
@@ -26,8 +31,8 @@ export function DueRuler({ items }: { items: Occurrence[] }) {
           const day = index + 1;
           const due = onDay(day);
           const total = sumCents(due.map((o) => o.amountCents));
-          const late = due.some((o) => statusOf(o) === 'late');
-          const paid = due.length > 0 && due.every((o) => o.paidOn);
+          const late = due.some((o) => !o.paid && o.dueOn < today);
+          const paid = due.length > 0 && due.every((o) => o.paid);
           const color = late ? colors.late : colors.accent;
           const isToday = day === Number(today.slice(8));
           return (

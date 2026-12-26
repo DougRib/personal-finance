@@ -9,6 +9,7 @@ import { Txt } from '../../ui/Txt';
 const SECTIONS = [
   { href: '/', label: 'Início' },
   { href: '/bills', label: 'Contas' },
+  { href: '/cards', label: 'Cartões' },
   { href: '/history', label: 'Histórico' },
   { href: '/accounts', label: 'Bancos' },
   { href: '/settings', label: 'Ajustes' },

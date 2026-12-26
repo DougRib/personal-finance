@@ -1,0 +1,50 @@
+import type { Card } from '@mywallet/contracts';
+import { useState } from 'react';
+import { useCards } from '../../lib/queries';
+import { Button } from '../../ui/Button';
+import { Choice } from '../../ui/Choice';
+import { Screen, Status } from '../../ui/Screen';
+import { Txt } from '../../ui/Txt';
+import { TransactionSheet } from '../transactions/TransactionSheet';
+import { CardSheet } from './CardSheet';
+import { CardSummary } from './CardSummary';
+import { InvoicePanel } from './InvoicePanel';
+
+export function CardsScreen() {
+  const query = useCards();
+  const [selected, setSelected] = useState('');
+  const [sheet, setSheet] = useState<'new' | 'purchase' | Card | null>(null);
+  const cards = query.data ?? [];
+  const card = cards.find((c) => c.id === selected) ?? cards[0];
+  const close = () => setSheet(null);
+
+  return (
+    <Screen
+      title="Cartões"
+      actions={
+        <>
+          <Button variant={card ? 'secondary' : 'primary'} label="Novo cartão" onPress={() => setSheet('new')} />
+          {card ? <Button label="Nova compra" onPress={() => setSheet('purchase')} /> : null}
+        </>
+      }
+    >
+      <Status loading={query.isPending} error={query.error} onRetry={query.refetch} />
+      {query.data && !card ? (
+        <Txt tone="muted">Cadastre um cartão com o limite e os dias de fechamento e vencimento.</Txt>
+      ) : null}
+      {card ? (
+        <>
+          {cards.length > 1 ? (
+            <Choice options={cards.map((c) => ({ value: c.id, label: c.name }))} value={card.id} onChange={setSelected} />
+          ) : null}
+          <CardSummary card={card} onEdit={() => setSheet(card)} />
+          {/* A chave recomeça o mês escolhido ao trocar de cartão. */}
+          <InvoicePanel key={card.id} card={card} />
+        </>
+      ) : null}
+      {sheet === 'new' ? <CardSheet onClose={close} /> : null}
+      {sheet === 'purchase' && card ? <TransactionSheet cardId={card.id} onClose={close} /> : null}
+      {sheet && typeof sheet === 'object' ? <CardSheet card={sheet} onClose={close} /> : null}
+    </Screen>
+  );
+}
