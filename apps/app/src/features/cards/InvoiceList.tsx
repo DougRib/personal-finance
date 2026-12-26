@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Group, Row } from '../../ui/Group';
 import { CheckButton } from '../../ui/CheckButton';
 import { InvoicePaySheet } from './InvoicePaySheet';
-import { invoiceText } from './status';
+import { invoiceBadge } from './status';
 import { Presence } from '../../ui/motion';
 /** Faturas no painel, com o mesmo círculo de pagar das contas. */
 export function InvoiceList({ invoices }: { invoices: Invoice[] }) {
@@ -17,13 +17,11 @@ export function InvoiceList({ invoices }: { invoices: Invoice[] }) {
       <Group title="Faturas">
         {invoices.map((i) => {
           const paid = i.status === 'paid';
-          const status = invoiceText(i);
           return (
             <Row
               key={`${i.cardId}-${i.month}`}
               title={`Fatura ${i.cardName}`}
-              subtitle={status.text}
-              subtitleTone={status.tone}
+              badge={invoiceBadge(i)}
               value={formatBRL(paid ? i.totalCents : i.totalCents - i.paidCents)}
               onPress={openCards}
               left={

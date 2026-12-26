@@ -8,6 +8,7 @@ import { APP_NAME } from '../src/lib/config';
 import { SessionProvider, useSession } from '../src/lib/session';
 import { Presence } from '../src/ui/motion';
 import { ThemeProvider, useTheme } from '../src/ui/theme';
+import { ToastViewport } from '../src/ui/Toaster';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000 } } });
 
@@ -33,6 +34,7 @@ function Routes() {
         </Stack.Protected>
       </Stack>
       <Presence>{greeting !== null ? <Welcome name={greeting} onDone={endGreeting} /> : null}</Presence>
+      <ToastViewport />
     </>
   );
 }

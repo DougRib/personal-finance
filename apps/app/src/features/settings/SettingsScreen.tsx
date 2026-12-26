@@ -19,14 +19,14 @@ import { TwoFactor } from './TwoFactor';
 function DeleteSheet({ onClose }: { onClose(): void }) {
   const session = useSession();
   const [password, setPassword] = useState('');
-  const remove = useAction(() => api('/me', { method: 'DELETE', body: { password } }));
+  const remove = useAction(() => api('/me', { method: 'DELETE', body: { password } }), 'Dados excluídos');
   return (
     <Sheet
       title="Excluir tudo"
+      icon="trash"
       onClose={onClose}
       saveLabel="Excluir definitivamente"
       busy={remove.isPending}
-      error={remove.error?.message}
       onSave={() => remove.mutate(undefined, { onSuccess: () => void session.forget() })}
     >
       <Txt tone="late">Apaga seu acesso, bancos, contas e lançamentos. Não dá para desfazer: exporte antes se quiser guardar.</Txt>
@@ -39,7 +39,7 @@ export function SettingsScreen() {
   const theme = useTheme();
   const session = useSession();
   const [deleting, setDeleting] = useState(false);
-  const download = useAction(exportData);
+  const download = useAction(exportData, 'Arquivo exportado');
 
   return (
     <Screen title="Ajustes">
@@ -57,6 +57,7 @@ export function SettingsScreen() {
         onChange={theme.setAccent}
       />
       <Choice
+        segmented
         label="Aparência"
         options={[{ value: 'system', label: 'Do aparelho' }, { value: 'light', label: 'Clara' }, { value: 'dark', label: 'Escura' }]}
         value={theme.mode}
@@ -68,7 +69,6 @@ export function SettingsScreen() {
       </Glass>
       <Glass style={styles.card}>
         <Txt variant="heading">Seus dados</Txt>
-        {download.error ? <Txt tone="late">{download.error.message}</Txt> : null}
         <View style={styles.actions}>
           <Button variant="secondary" label="Exportar" busy={download.isPending} onPress={() => download.mutate()} />
           <Button variant="danger" label="Excluir tudo" onPress={() => setDeleting(true)} />

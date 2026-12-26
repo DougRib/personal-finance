@@ -5,6 +5,7 @@ import { AMOUNT_HELP, DATE_HELP, todayText } from '../../lib/form';
 import { useAccounts, useAction } from '../../lib/queries';
 import { Choice } from '../../ui/Choice';
 import { Field } from '../../ui/Field';
+import { FormCard } from '../../ui/FormCard';
 import { Sheet } from '../../ui/Sheet';
 
 export function TransferSheet({ onClose }: { onClose(): void }) {
@@ -15,7 +16,7 @@ export function TransferSheet({ onClose }: { onClose(): void }) {
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayText);
   const [problem, setProblem] = useState<string | null>(null);
-  const save = useAction((body: object) => api('/transfers', { method: 'POST', body }));
+  const save = useAction((body: object) => api('/transfers', { method: 'POST', body }), 'Transferência feita');
 
   function submit() {
     const amountCents = parseBRL(amount);
@@ -28,11 +29,13 @@ export function TransferSheet({ onClose }: { onClose(): void }) {
   }
 
   return (
-    <Sheet title="Transferir" onClose={onClose} onSave={submit} saveLabel="Transferir" busy={save.isPending} error={problem ?? save.error?.message}>
-      <Choice label="De" options={options} value={from} onChange={setFrom} />
-      <Choice label="Para" options={options} value={to} onChange={setTo} />
-      <Field label="Valor" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0,00" />
-      <Field label="Data" value={date} onChangeText={setDate} placeholder="dd/mm/aaaa" />
+    <Sheet title="Transferir" icon="swap-horizontal" onClose={onClose} onSave={submit} saveLabel="Transferir" busy={save.isPending} error={problem}>
+      <Field amount label="Valor" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
+      <FormCard>
+        <Choice label="De" options={options} value={from} onChange={setFrom} />
+        <Choice label="Para" options={options} value={to} onChange={setTo} />
+        <Field label="Data" value={date} onChangeText={setDate} placeholder="dd/mm/aaaa" />
+      </FormCard>
     </Sheet>
   );
 }

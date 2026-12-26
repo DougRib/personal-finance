@@ -1,6 +1,7 @@
 import { Children, isValidElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { Badge, type BadgeTone } from './Badge';
 import { Glass } from './Glass';
 import { Tap } from './Tap';
 import { radius, space, useTheme } from './theme';
@@ -33,18 +34,21 @@ interface RowProps {
   title: string;
   subtitle?: string;
   subtitleTone?: Tone;
+  /** Situação em destaque: atrasada, vence logo, paga. */
+  badge?: { label: string; tone: BadgeTone };
   value?: string;
   valueTone?: Tone;
   left?: ReactNode;
   onPress?(): void;
 }
 
-export function Row({ title, subtitle, subtitleTone = 'muted', value, valueTone = 'ink', left, onPress }: RowProps) {
+export function Row({ title, subtitle, subtitleTone = 'muted', badge, value, valueTone = 'ink', left, onPress }: RowProps) {
   const content = (
     <>
       <View style={styles.grow}>
         <Txt variant="strong" numberOfLines={1}>{title}</Txt>
         {subtitle ? <Txt variant="caption" tone={subtitleTone}>{subtitle}</Txt> : null}
+        {badge ? <Badge {...badge} /> : null}
       </View>
       {value ? <Txt variant="strong" tone={valueTone}>{value}</Txt> : null}
     </>
@@ -76,6 +80,6 @@ const styles = StyleSheet.create({
   group: { overflow: 'hidden', paddingVertical: space.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, minHeight: 66 },
   body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.sm, borderRadius: radius.sm },
-  grow: { flex: 1, minWidth: 0 },
+  grow: { flex: 1, minWidth: 0, gap: 2 },
   empty: { padding: space.lg },
 });

@@ -15,8 +15,8 @@ export function Screen({ title, actions, children }: { title?: string; actions?:
         </Appear>
       ) : null}
       {Children.toArray(children).map((child, index) =>
-        // As folhas cuidam da própria animação e não ocupam lugar na tela.
-        isValidElement(child) && child.type === Presence ? (
+        // Folhas e estado de busca ficam sem moldura: quando não aparecem, não podem deixar um vão.
+        isValidElement(child) && (child.type === Presence || child.type === Status) ? (
           child
         ) : (
           <Appear key={isValidElement(child) ? child.key : index} order={index + 1}>

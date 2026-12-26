@@ -11,7 +11,9 @@ const variants = {
   caption: { fontSize: 13, lineHeight: 18 },
 } satisfies Record<string, TextStyle>;
 
-export type Tone = 'ink' | 'muted' | 'accent' | 'paid' | 'late' | 'onAccent';
+export type Tone =
+  | 'ink' | 'muted' | 'accent' | 'paid' | 'late' | 'warn' | 'onAccent'
+  | 'dangerInk' | 'warningInk' | 'successInk';
 
 export function Txt({ variant = 'body', tone = 'ink', style, ...props }: TextProps & { variant?: keyof typeof variants; tone?: Tone }) {
   const { colors } = useTheme();

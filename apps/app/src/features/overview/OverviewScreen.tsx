@@ -25,6 +25,7 @@ import { Hero } from './Hero';
 import { Shortcuts, type Shortcut } from './Shortcuts';
 import { SpendingChart } from './SpendingChart';
 import { StatTiles } from './StatTiles';
+import { useAlerts } from './useAlerts';
 
 const today = () => new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -34,6 +35,7 @@ export function OverviewScreen() {
   const overview = useOverview();
   const accounts = useAccounts();
   const categories = useCategories().data ?? [];
+  const alerts = useAlerts();
   const [sheet, setSheet] = useState<'account' | 'bill' | 'transaction' | 'transfer' | null>(null);
   const close = () => setSheet(null);
   const data = overview.data;
@@ -54,7 +56,6 @@ export function OverviewScreen() {
   const toPay = open.filter((o) => o.direction === 'pay');
   const toReceive = open.filter((o) => o.direction === 'receive');
   const { invoices } = data;
-  const late = toPay.filter((o) => o.dueOn < todayISO()).length + invoices.filter((i) => i.status === 'late').length;
   const shortcuts: Shortcut[] = [
     { label: 'Lançar gasto', icon: 'add', onPress: () => setSheet('transaction') },
     { label: 'Nova conta', icon: 'receipt-outline', onPress: () => setSheet('bill') },
@@ -82,7 +83,12 @@ export function OverviewScreen() {
           </View>
         </Glass>
       ) : (
-        <Hero forecast={data.forecast} month={monthOf(todayISO())} late={late} />
+        <Hero
+          forecast={data.forecast}
+          month={monthOf(todayISO())}
+          late={alerts.bills.late + alerts.invoices.late}
+          soon={alerts.bills.soon + alerts.invoices.soon}
+        />
       )}
 
       {accounts.data.length ? <Shortcuts items={shortcuts} /> : null}

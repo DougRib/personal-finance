@@ -3,6 +3,7 @@ import { router, usePathname } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAlerts } from '../overview/useAlerts';
 import { APP_NAME } from '../../lib/config';
 import { useSession } from '../../lib/session';
 import { Aurora } from '../../ui/Aurora';
@@ -28,12 +29,32 @@ const TABS = ['/', '/cards', '/bills', '/history'];
 
 type Section = (typeof SECTIONS)[number];
 
-function NavLink({ section, active, stacked, onPress }: { section: Section; active: boolean; stacked?: boolean; onPress?(): void }) {
+/** Selo numérico de uma aba: vermelho se há atraso, amarelo se algo vence em breve. */
+interface Alert {
+  count: number;
+  urgent: boolean;
+  description: string;
+}
+
+function alertOf({ late, soon }: { late: number; soon: number }): Alert | undefined {
+  if (late) return { count: late, urgent: true, description: late === 1 ? '1 atrasada' : `${late} atrasadas` };
+  if (soon) return { count: soon, urgent: false, description: soon === 1 ? '1 vence em breve' : `${soon} vencem em breve` };
+  return undefined;
+}
+
+function NavLink({ section, active, stacked, alert, onPress }: {
+  section: Section;
+  active: boolean;
+  stacked?: boolean;
+  alert?: Alert;
+  onPress?(): void;
+}) {
   const { colors } = useTheme();
   const tone = active ? 'onAccent' : 'muted';
   return (
     <Tap
       accessibilityRole="link"
+      accessibilityLabel={alert ? `${section.label}, ${alert.description}` : section.label}
       aria-current={active ? 'page' : undefined}
       effect={active ? 'lift' : 'glow'}
       onPress={() => {
@@ -49,6 +70,11 @@ function NavLink({ section, active, stacked, onPress }: { section: Section; acti
       <Txt variant={active ? 'strong' : 'body'} tone={tone} style={stacked && styles.tabText}>
         {section.label}
       </Txt>
+      {alert ? (
+        <View aria-hidden style={[stacked ? styles.corner : styles.end, styles.count, { backgroundColor: alert.urgent ? colors.dangerBg : colors.warningBg }]}>
+          <Txt variant="caption" tone={alert.urgent ? 'dangerInk' : 'warningInk'} style={styles.countText}>{alert.count}</Txt>
+        </View>
+      ) : null}
     </Tap>
   );
 }
@@ -63,6 +89,8 @@ export function NavShell({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const close = () => setMenu(false);
   const inTabs = TABS.includes(path);
+  const alerts = useAlerts();
+  const badges: Partial<Record<Section['href'], Alert>> = { '/bills': alertOf(alerts.bills), '/cards': alertOf(alerts.invoices) };
 
   return (
     <Aurora>
@@ -71,7 +99,7 @@ export function NavShell({ children }: { children: ReactNode }) {
           <Glass style={styles.side}>
             <Txt variant="title" tone="accent" style={styles.brand}>{APP_NAME}</Txt>
             {SECTIONS.map((section) => (
-              <NavLink key={section.href} section={section} active={path === section.href} />
+              <NavLink key={section.href} section={section} active={path === section.href} alert={badges[section.href]} />
             ))}
             <View style={styles.grow} />
             <Txt variant="caption" tone="muted" numberOfLines={1} style={styles.who}>
@@ -85,7 +113,7 @@ export function NavShell({ children }: { children: ReactNode }) {
             {SECTIONS.filter((s) => TABS.includes(s.href))
               .sort((a, b) => TABS.indexOf(a.href) - TABS.indexOf(b.href))
               .map((section) => (
-                <NavLink key={section.href} section={section} stacked active={path === section.href} />
+                <NavLink key={section.href} section={section} stacked active={path === section.href} alert={badges[section.href]} />
               ))}
             <Tap accessibilityRole="button" effect="glow" onPress={() => setMenu(true)} style={styles.tab}>
               <Icon name="menu" size={22} tone={inTabs ? 'muted' : 'accent'} />
@@ -96,11 +124,11 @@ export function NavShell({ children }: { children: ReactNode }) {
       </View>
       <Presence>
         {menu && !wide ? (
-          <Sheet title="Menu" onClose={close}>
+          <Sheet title="Menu" icon="menu" onClose={close}>
             <Txt variant="caption" tone="muted">{session.user?.name ?? session.user?.email}</Txt>
             <View style={styles.menu}>
               {SECTIONS.map((section) => (
-                <NavLink key={section.href} section={section} active={path === section.href} onPress={close} />
+                <NavLink key={section.href} section={section} active={path === section.href} alert={badges[section.href]} onPress={close} />
               ))}
               <Tap accessibilityRole="button" effect="glow" onPress={() => void session.signOut()} style={styles.item}>
                 <Icon name="log-out-outline" tone="late" />
@@ -126,5 +154,9 @@ const styles = StyleSheet.create({
   tabs: { position: 'absolute', left: space.md, right: space.md, flexDirection: 'row', padding: space.xs, gap: space.xs },
   tab: { flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: radius.sm },
   tabText: { fontSize: 11, lineHeight: 14 },
+  count: { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  countText: { fontSize: 11, lineHeight: 14, fontWeight: '800' },
+  end: { marginLeft: 'auto' },
+  corner: { position: 'absolute', top: 4, right: '18%' },
   menu: { gap: space.xs },
 });

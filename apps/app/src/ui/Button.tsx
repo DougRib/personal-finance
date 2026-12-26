@@ -9,14 +9,14 @@ import { Txt } from './Txt';
 interface Props {
   label: string;
   onPress(): void;
-  variant?: 'primary' | 'secondary' | 'plain' | 'danger';
+  variant?: 'primary' | 'secondary' | 'plain' | 'danger' | 'solidDanger';
   busy?: boolean;
   icon?: IconName;
 }
 
 export function Button({ label, onPress, variant = 'primary', busy = false, icon }: Props) {
   const { colors } = useTheme();
-  const tone = ({ primary: 'onAccent', secondary: 'accent', plain: 'accent', danger: 'late' } as const)[variant];
+  const tone = ({ primary: 'onAccent', secondary: 'accent', plain: 'accent', danger: 'late', solidDanger: 'dangerInk' } as const)[variant];
   return (
     <Tap
       accessibilityRole="button"
@@ -25,6 +25,8 @@ export function Button({ label, onPress, variant = 'primary', busy = false, icon
       style={[
         styles.button,
         variant === 'secondary' && { backgroundColor: colors.glass, borderColor: colors.glassEdge, borderWidth: 1 },
+        variant === 'danger' && { backgroundColor: colors.dangerSoft },
+        variant === 'solidDanger' && { backgroundColor: colors.dangerBg },
         busy && styles.busy,
       ]}
     >
@@ -47,7 +49,12 @@ export function Button({ label, onPress, variant = 'primary', busy = false, icon
 export function ConfirmButton({ label, confirmLabel, onConfirm }: { label: string; confirmLabel: string; onConfirm(): void }) {
   const [armed, setArmed] = useState(false);
   return (
-    <Button variant="danger" label={armed ? confirmLabel : label} onPress={() => (armed ? onConfirm() : setArmed(true))} />
+    <Button
+      variant={armed ? 'solidDanger' : 'danger'}
+      icon="trash-outline"
+      label={armed ? confirmLabel : label}
+      onPress={() => (armed ? onConfirm() : setArmed(true))}
+    />
   );
 }
 

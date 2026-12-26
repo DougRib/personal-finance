@@ -1,10 +1,12 @@
 import type { Card } from '@mywallet/contracts';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useCards } from '../../lib/queries';
 import { Button } from '../../ui/Button';
 import { Choice } from '../../ui/Choice';
 import { Screen, Status } from '../../ui/Screen';
 import { Presence } from '../../ui/motion';
+import { space } from '../../ui/theme';
 import { Txt } from '../../ui/Txt';
 import { TransactionSheet } from '../transactions/TransactionSheet';
 import { CardSheet } from './CardSheet';
@@ -34,14 +36,14 @@ export function CardsScreen() {
         <Txt tone="muted">Cadastre um cartão com o limite e os dias de fechamento e vencimento.</Txt>
       ) : null}
       {card ? (
-        <>
+        <View style={styles.stack}>
           {cards.length > 1 ? (
             <Choice options={cards.map((c) => ({ value: c.id, label: c.name }))} value={card.id} onChange={setSelected} />
           ) : null}
           <CardSummary card={card} onEdit={() => setSheet(card)} />
           {/* A chave recomeça o mês escolhido ao trocar de cartão. */}
           <InvoicePanel key={card.id} card={card} />
-        </>
+        </View>
       ) : null}
       <Presence>
         {sheet === 'purchase' && card ? (
@@ -53,3 +55,7 @@ export function CardsScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  stack: { gap: space.lg },
+});

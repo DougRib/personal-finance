@@ -6,6 +6,7 @@ import { AMOUNT_HELP, amountText } from '../../lib/form';
 import { useAction } from '../../lib/queries';
 import { ConfirmButton } from '../../ui/Button';
 import { Field } from '../../ui/Field';
+import { FieldRow, FormCard } from '../../ui/FormCard';
 import { Sheet } from '../../ui/Sheet';
 
 const dayOf = (text: string) => (/^\d{1,2}$/.test(text) && Number(text) >= 1 && Number(text) <= 31 ? Number(text) : null);
@@ -16,10 +17,11 @@ export function CardSheet({ card, onClose }: { card?: Card; onClose(): void }) {
   const [closing, setClosing] = useState(card ? String(card.closingDay) : '');
   const [due, setDue] = useState(card ? String(card.dueDay) : '');
   const [problem, setProblem] = useState<string | null>(null);
-  const save = useAction((body: CardInput) =>
-    api(card ? `/cards/${card.id}` : '/cards', { method: card ? 'PATCH' : 'POST', body }),
+  const save = useAction(
+    (body: CardInput) => api(card ? `/cards/${card.id}` : '/cards', { method: card ? 'PATCH' : 'POST', body }),
+    'Cartão salvo',
   );
-  const remove = useAction(() => api(`/cards/${card!.id}`, { method: 'DELETE' }));
+  const remove = useAction(() => api(`/cards/${card!.id}`, { method: 'DELETE' }), 'Cartão excluído');
 
   function submit() {
     const limitCents = parseBRL(limit);
@@ -35,15 +37,22 @@ export function CardSheet({ card, onClose }: { card?: Card; onClose(): void }) {
   return (
     <Sheet
       title={card ? 'Editar cartão' : 'Novo cartão'}
+      icon="card"
       onClose={onClose}
       onSave={submit}
       busy={save.isPending}
-      error={problem ?? save.error?.message ?? remove.error?.message}
+      error={problem}
     >
-      <Field label="Nome" value={name} onChangeText={setName} maxLength={60} placeholder="Nubank" />
-      <Field label="Limite" value={limit} onChangeText={setLimit} keyboardType="decimal-pad" placeholder="0,00" />
-      <Field label="Dia do fechamento" value={closing} onChangeText={setClosing} keyboardType="number-pad" maxLength={2} />
-      <Field label="Dia do vencimento" value={due} onChangeText={setDue} keyboardType="number-pad" maxLength={2} />
+      <Field amount label="Limite" value={limit} onChangeText={setLimit} keyboardType="decimal-pad" />
+      <FormCard>
+        <Field label="Nome" value={name} onChangeText={setName} maxLength={60} placeholder="Nubank" />
+        <FieldRow>
+          {[
+            <Field key="closing" label="Dia do fechamento" value={closing} onChangeText={setClosing} keyboardType="number-pad" maxLength={2} />,
+            <Field key="due" label="Dia do vencimento" value={due} onChangeText={setDue} keyboardType="number-pad" maxLength={2} />,
+          ]}
+        </FieldRow>
+      </FormCard>
       {card ? (
         <ConfirmButton label="Excluir cartão" confirmLabel="Toque de novo para excluir" onConfirm={() => remove.mutate(undefined, { onSuccess: onClose })} />
       ) : null}

@@ -15,8 +15,9 @@ import { Txt } from '../../ui/Txt';
 function EnableSheet({ setup, onClose }: { setup: TotpSetup; onClose(): void }) {
   const session = useSession();
   const [code, setCode] = useState('');
-  const enable = useAction((value: string) =>
-    api<{ recoveryCodes: string[] }>('/auth/2fa/enable', { method: 'POST', body: { code: value } }),
+  const enable = useAction(
+    (value: string) => api<{ recoveryCodes: string[] }>('/auth/2fa/enable', { method: 'POST', body: { code: value } }),
+    'Verificação em duas etapas ativada',
   );
   const close = () => {
     void session.refresh();
@@ -25,14 +26,14 @@ function EnableSheet({ setup, onClose }: { setup: TotpSetup; onClose(): void }) 
 
   if (enable.data) {
     return (
-      <Sheet title="Guarde estes códigos" onClose={close}>
+      <Sheet title="Guarde estes códigos" icon="key" onClose={close}>
         <Txt tone="muted">Cada um funciona uma vez, se você perder o celular. Eles não serão mostrados de novo.</Txt>
         <Txt variant="heading" selectable>{enable.data.recoveryCodes.join('\n')}</Txt>
       </Sheet>
     );
   }
   return (
-    <Sheet title="Verificação em duas etapas" onClose={onClose} onSave={() => enable.mutate(code.trim())} saveLabel="Ativar" busy={enable.isPending} error={enable.error?.message}>
+    <Sheet title="Verificação em duas etapas" icon="shield-checkmark" onClose={onClose} onSave={() => enable.mutate(code.trim())} saveLabel="Ativar" busy={enable.isPending}>
       <Txt tone="muted">Leia o QR code num app autenticador, ou digite a chave, e informe o código de 6 números.</Txt>
       <View style={styles.center}>
         <Image source={{ uri: setup.qrCode }} style={styles.qr} accessibilityLabel="QR code do autenticador" />
@@ -46,14 +47,17 @@ function EnableSheet({ setup, onClose }: { setup: TotpSetup; onClose(): void }) 
 function DisableSheet({ onClose }: { onClose(): void }) {
   const session = useSession();
   const [password, setPassword] = useState('');
-  const disable = useAction(() => api('/auth/2fa/disable', { method: 'POST', body: { password } }));
+  const disable = useAction(
+    () => api('/auth/2fa/disable', { method: 'POST', body: { password } }),
+    'Verificação em duas etapas desativada',
+  );
   return (
     <Sheet
       title="Desativar duas etapas"
+      icon="shield"
       onClose={onClose}
       saveLabel="Desativar"
       busy={disable.isPending}
-      error={disable.error?.message}
       onSave={() => disable.mutate(undefined, { onSuccess: () => void session.refresh().then(onClose) })}
     >
       <Field label="Sua senha" value={password} onChangeText={setPassword} secureTextEntry />
@@ -71,7 +75,6 @@ export function TwoFactor() {
     <View style={styles.block}>
       <Txt variant="heading">Verificação em duas etapas</Txt>
       <Txt tone="muted">{enabled ? 'Ativa: o login pede um código do seu autenticador.' : 'Além da senha, pedir um código do celular.'}</Txt>
-      {start.error ? <Txt tone="late">{start.error.message}</Txt> : null}
       <View style={styles.start}>
         {enabled ? (
           <Button variant="secondary" label="Desativar" onPress={() => setDisabling(true)} />

@@ -7,6 +7,7 @@ import { useAction } from '../../lib/queries';
 import { ConfirmButton } from '../../ui/Button';
 import { Choice } from '../../ui/Choice';
 import { Field } from '../../ui/Field';
+import { FormCard } from '../../ui/FormCard';
 import { Sheet } from '../../ui/Sheet';
 import { ACCOUNT_KINDS } from './kinds';
 
@@ -27,8 +28,8 @@ export function AccountSheet({ account, onClose }: { account?: Account; onClose(
     if (cents !== account.balanceCents) {
       await api(`/accounts/${account.id}/adjust`, { method: 'POST', body: { balanceCents: cents, date: todayISO() } });
     }
-  });
-  const remove = useAction(() => api(`/accounts/${account!.id}`, { method: 'DELETE' }));
+  }, 'Banco salvo');
+  const remove = useAction(() => api(`/accounts/${account!.id}`, { method: 'DELETE' }), 'Banco excluído');
 
   function submit() {
     const cents = parseBalance(balance || '0');
@@ -41,20 +42,24 @@ export function AccountSheet({ account, onClose }: { account?: Account; onClose(
   return (
     <Sheet
       title={account ? 'Editar banco' : 'Novo banco'}
+      icon="wallet"
       onClose={onClose}
       onSave={submit}
       busy={save.isPending}
-      error={problem ?? save.error?.message ?? remove.error?.message}
+      error={problem}
     >
-      <Field label="Nome" value={name} onChangeText={setName} maxLength={60} placeholder="Nubank" />
-      {account ? null : <Choice label="Tipo" options={ACCOUNT_KINDS} value={kind} onChange={setKind} />}
-      <Field label="Saldo atual" value={balance} onChangeText={setBalance} keyboardType="numbers-and-punctuation" placeholder="0,00" />
-      <Choice
-        label="Conta na sobra do mês?"
-        options={[{ value: 'no', label: 'Sim' }, { value: 'yes', label: 'Não, é reserva' }]}
-        value={reserve ? 'yes' : 'no'}
-        onChange={(value) => setReserve(value === 'yes')}
-      />
+      <Field amount label="Saldo atual" value={balance} onChangeText={setBalance} keyboardType="numbers-and-punctuation" />
+      <FormCard>
+        <Field label="Nome" value={name} onChangeText={setName} maxLength={60} placeholder="Nubank" />
+        {account ? null : <Choice label="Tipo" options={ACCOUNT_KINDS} value={kind} onChange={setKind} />}
+        <Choice
+          segmented
+          label="Conta na sobra do mês?"
+          options={[{ value: 'no', label: 'Sim' }, { value: 'yes', label: 'Não, é reserva' }]}
+          value={reserve ? 'yes' : 'no'}
+          onChange={(value) => setReserve(value === 'yes')}
+        />
+      </FormCard>
       {account ? (
         <ConfirmButton label="Excluir banco" confirmLabel="Toque de novo para excluir" onConfirm={() => remove.mutate(undefined, { onSuccess: onClose })} />
       ) : null}

@@ -1,10 +1,8 @@
 import type { Overview, Account } from '@mywallet/contracts';
 import { formatBRL, monthName, sumCents } from '@mywallet/domain';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Glass } from '../../ui/Glass';
-import { Icon, type IconName } from '../../ui/Icon';
-import { space } from '../../ui/theme';
-import { Txt, type Tone } from '../../ui/Txt';
+import type { IconName } from '../../ui/Icon';
+import { StatCard, StatRow } from '../../ui/StatCard';
+import type { Tone } from '../../ui/Txt';
 
 interface Stat {
   label: string;
@@ -16,8 +14,6 @@ interface Stat {
 
 /** Os quatro números que ajudam a ler o mês. */
 export function StatTiles({ data, accounts }: { data: Overview; accounts: Account[] }) {
-  // No celular cabem dois por linha, com o valor um pouco menor.
-  const narrow = useWindowDimensions().width < 500;
   const [previous, current] = data.cashflow.slice(-2);
   const compare = (now: number, before: number) => {
     if (!before) return `Sem comparação com ${monthName(previous!.month)}`;
@@ -46,26 +42,10 @@ export function StatTiles({ data, accounts }: { data: Overview; accounts: Accoun
   ];
 
   return (
-    <View style={styles.row}>
+    <StatRow>
       {stats.map((stat) => (
-        <Glass key={stat.label} style={[styles.tile, narrow && styles.small]}>
-          <View style={styles.head}>
-            <Icon name={stat.icon} size={18} tone={stat.tone} />
-            <Txt variant="caption" tone="muted" numberOfLines={2} style={styles.label}>{stat.label}</Txt>
-          </View>
-          <Txt variant="title" style={narrow && styles.value}>{formatBRL(stat.cents)}</Txt>
-          <Txt variant="caption" tone="muted">{stat.note}</Txt>
-        </Glass>
+        <StatCard key={stat.label} label={stat.label} value={formatBRL(stat.cents)} note={stat.note} icon={stat.icon} tone={stat.tone} />
       ))}
-    </View>
+    </StatRow>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  tile: { flexGrow: 1, flexBasis: 190, padding: space.lg, gap: space.xs },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  label: { flexShrink: 1 },
-  small: { flexBasis: 140, padding: space.md },
-  value: { fontSize: 20, lineHeight: 26 },
-});

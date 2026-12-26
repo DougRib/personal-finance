@@ -7,6 +7,7 @@ import { useAccountChoice } from '../../lib/lastAccount';
 import { useAction } from '../../lib/queries';
 import { Choice } from '../../ui/Choice';
 import { Field } from '../../ui/Field';
+import { FormCard } from '../../ui/FormCard';
 import { Sheet } from '../../ui/Sheet';
 import { Txt } from '../../ui/Txt';
 import { METHODS } from '../transactions/methods';
@@ -17,8 +18,9 @@ export function InvoicePaySheet({ invoice, onClose }: { invoice: Invoice; onClos
   const [date, setDate] = useState(todayText);
   const [method, setMethod] = useState<PaymentMethod>('pix');
   const [problem, setProblem] = useState<string | null>(null);
-  const save = useAction((body: PayInput) =>
-    api(`/cards/${invoice.cardId}/invoices/${invoice.month}/pay`, { method: 'POST', body }),
+  const save = useAction(
+    (body: PayInput) => api(`/cards/${invoice.cardId}/invoices/${invoice.month}/pay`, { method: 'POST', body }),
+    'Pagamento registrado',
   );
 
   function submit() {
@@ -35,17 +37,20 @@ export function InvoicePaySheet({ invoice, onClose }: { invoice: Invoice; onClos
   return (
     <Sheet
       title={`Pagar fatura ${invoice.cardName}`}
+      icon="card"
       onClose={onClose}
       onSave={submit}
       saveLabel="Confirmar pagamento"
       busy={save.isPending}
-      error={problem ?? save.error?.message}
+      error={problem}
     >
-      <Field label="Valor" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
+      <Field amount label="Valor" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
       <Txt variant="caption" tone="muted">Pagando menos, o que sobrar continua nesta fatura. Juros não são calculados.</Txt>
-      <Choice label="Saiu de" options={account.options} value={account.accountId} onChange={account.select} />
-      <Choice label="Forma" options={METHODS} value={method} onChange={setMethod} />
-      <Field label="Data" value={date} onChangeText={setDate} placeholder="dd/mm/aaaa" />
+      <FormCard>
+        <Choice label="Saiu de" options={account.options} value={account.accountId} onChange={account.select} />
+        <Choice label="Forma" options={METHODS} value={method} onChange={setMethod} />
+        <Field label="Data" value={date} onChangeText={setDate} placeholder="dd/mm/aaaa" />
+      </FormCard>
     </Sheet>
   );
 }

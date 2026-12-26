@@ -1,4 +1,4 @@
-import { dueDateIn, formatBRL, monthName, monthOf, sumCents, todayISO, type Cents, type ISODate } from '@mywallet/domain';
+import { dueAlert, dueDateIn, formatBRL, monthName, monthOf, sumCents, todayISO, type Cents, type ISODate } from '@mywallet/domain';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Glass } from '../../ui/Glass';
@@ -32,22 +32,24 @@ export function DueRuler({ items }: { items: DueItem[] }) {
           const day = index + 1;
           const due = onDay(day);
           const total = sumCents(due.map((o) => o.amountCents));
-          const late = due.some((o) => !o.paid && o.dueOn < today);
+          const levels = due.map((o) => dueAlert(o, today));
+          const late = levels.includes('late');
+          const soon = !late && levels.includes('soon');
           const paid = due.length > 0 && due.every((o) => o.paid);
-          const color = late ? colors.late : colors.accent;
+          const color = late ? colors.dangerBg : soon ? colors.warningMark : colors.accent;
           const isToday = day === Number(today.slice(8));
           return (
             <Pressable
               key={day}
               disabled={!due.length}
-              accessibilityLabel={due.length ? `Dia ${day}: ${formatBRL(total)}, ${late ? 'atrasado' : paid ? 'pago' : 'a pagar'}` : undefined}
+              accessibilityLabel={due.length ? `Dia ${day}: ${formatBRL(total)}, ${late ? 'atrasado' : paid ? 'pago' : soon ? 'vence em breve' : 'a pagar'}` : undefined}
               onPress={() => setSelected(day)}
               style={styles.day}
             >
               {due.length ? (
                 <View style={styles.mark}>
                   <View style={[styles.head, { borderColor: color, backgroundColor: paid ? color : 'transparent' }]} />
-                  <View style={{ width: 3, borderRadius: 2, height: 10 + Math.sqrt(total / max) * 80, backgroundColor: late ? colors.late : colors.accent, opacity: late ? 1 : 0.5 }} />
+                  <View style={{ width: 3, borderRadius: 2, height: 10 + Math.sqrt(total / max) * 80, backgroundColor: color, opacity: late || soon ? 1 : 0.5 }} />
                 </View>
               ) : null}
               <View style={[styles.number, { borderTopColor: colors.line }]}>
@@ -64,7 +66,7 @@ export function DueRuler({ items }: { items: DueItem[] }) {
         {detail.length
           ? detail.map((o) => `${o.name}: ${formatBRL(o.amountCents)}`).join(', ')
           : bills.length
-            ? 'Cheia: paga. Vazada: a pagar. Vermelha: atrasada. Toque para ver.'
+            ? 'Cheia: paga. Vazada: a pagar. Vermelha: atrasada. Amarela: vence em breve. Toque para ver.'
             : 'Nenhuma conta neste mês.'}
       </Txt>
     </Glass>

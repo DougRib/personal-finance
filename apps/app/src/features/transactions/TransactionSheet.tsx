@@ -9,8 +9,10 @@ import { useAccountChoice } from '../../lib/lastAccount';
 import { useAction, useCards, useCategories } from '../../lib/queries';
 import { Choice } from '../../ui/Choice';
 import { Field } from '../../ui/Field';
+import { FieldRow, FormCard } from '../../ui/FormCard';
 import { Sheet } from '../../ui/Sheet';
 import { Txt } from '../../ui/Txt';
+import { categoryOptions } from './categoryOptions';
 import { METHODS } from './methods';
 
 const CARD = 'card:';
@@ -31,8 +33,9 @@ export function TransactionSheet({ cardId: initialCard, onClose }: { cardId?: st
   const [count, setCount] = useState('1');
   const [paidBefore, setPaidBefore] = useState('0');
   const [problem, setProblem] = useState<string | null>(null);
-  const save = useAction(({ path, body }: { path: string; body: TransactionInput | PurchaseInput }) =>
-    api(path, { method: 'POST', body }),
+  const save = useAction(
+    ({ path, body }: { path: string; body: TransactionInput | PurchaseInput }) => api(path, { method: 'POST', body }),
+    cardId && kind === 'expense' ? 'Compra registrada' : 'Lançamento salvo',
   );
 
   const card = kind === 'expense' ? cards.find((c) => c.id === cardId) : undefined;
@@ -83,9 +86,17 @@ export function TransactionSheet({ cardId: initialCard, onClose }: { cardId?: st
   }
 
   return (
-    <Sheet title={initialCard ? 'Nova compra' : 'Novo lançamento'} onClose={onClose} onSave={submit} busy={save.isPending} error={problem ?? save.error?.message}>
+    <Sheet
+      title={initialCard ? 'Nova compra' : 'Novo lançamento'}
+      icon={initialCard ? 'card' : 'add-circle'}
+      onClose={onClose}
+      onSave={submit}
+      busy={save.isPending}
+      error={problem}
+    >
       {initialCard ? null : (
         <Choice
+          segmented
           options={[{ value: 'expense', label: 'Gasto' }, { value: 'income', label: 'Entrada' }]}
           value={kind}
           onChange={(value) => {
@@ -94,8 +105,12 @@ export function TransactionSheet({ cardId: initialCard, onClose }: { cardId?: st
           }}
         />
       )}
-      <Field label={card ? 'Valor total' : 'Valor'} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0,00" autoFocus />
-      <Field label="Descrição" value={description} onChangeText={setDescription} maxLength={60} />
+      <Field amount label={card ? 'Valor total' : 'Valor'} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" autoFocus />
+      <FormCard>
+        <Field label="Descrição" value={description} onChangeText={setDescription} maxLength={60} />
+        <Field label={card ? 'Data da compra' : 'Data'} value={date} onChangeText={setDate} placeholder="dd/mm/aaaa" />
+      </FormCard>
+      <FormCard>
       <Choice
         label={kind === 'expense' ? 'Saiu de' : 'Entrou em'}
         options={sources}
@@ -108,21 +123,23 @@ export function TransactionSheet({ cardId: initialCard, onClose }: { cardId?: st
       />
       {card ? (
         <>
-          <Field label="Parcelas" value={count} onChangeText={setCount} keyboardType="number-pad" maxLength={2} />
-          {(whole(count) ?? 0) > 1 ? (
-            <Field label="Parcelas já pagas" value={paidBefore} onChangeText={setPaidBefore} keyboardType="number-pad" maxLength={2} />
-          ) : null}
+          <FieldRow>
+            {[
+              <Field key="count" label="Parcelas" value={count} onChangeText={setCount} keyboardType="number-pad" maxLength={2} />,
+              (whole(count) ?? 0) > 1 ? (
+                <Field key="paid" label="Parcelas já pagas" value={paidBefore} onChangeText={setPaidBefore} keyboardType="number-pad" maxLength={2} />
+              ) : null,
+            ]}
+          </FieldRow>
+          {preview() ? <Txt variant="caption" tone="accent" testID="invoice-preview">{preview()}</Txt> : null}
         </>
-      ) : null}
-      <Choice
-        label="Categoria"
-        options={[{ value: null, label: 'Sem categoria' }, ...categories.filter((c) => c.kind === kind).map((c) => ({ value: c.id as string | null, label: c.name }))]}
-        value={categoryId}
-        onChange={setCategoryId}
-      />
-      {card ? null : <Choice label="Forma" options={METHODS} value={method} onChange={setMethod} />}
-      <Field label={card ? 'Data da compra' : 'Data'} value={date} onChangeText={setDate} placeholder="dd/mm/aaaa" />
-      {preview() ? <Txt variant="caption" tone="muted" testID="invoice-preview">{preview()}</Txt> : null}
+      ) : (
+        <Choice label="Forma" options={METHODS} value={method} onChange={setMethod} />
+      )}
+      </FormCard>
+      <FormCard>
+        <Choice label="Categoria" options={categoryOptions(categories, kind)} value={categoryId} onChange={setCategoryId} />
+      </FormCard>
     </Sheet>
   );
 }

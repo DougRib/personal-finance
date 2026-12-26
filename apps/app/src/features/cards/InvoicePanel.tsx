@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from '../../lib/api';
 import { useAction, useCategories, useInvoice } from '../../lib/queries';
+import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
+import { Glass } from '../../ui/Glass';
 import { EmptyRow, Group, Row } from '../../ui/Group';
 import { MonthSwitcher } from '../../ui/MonthSwitcher';
 import { Status } from '../../ui/Screen';
@@ -13,7 +15,7 @@ import { space } from '../../ui/theme';
 import { Txt } from '../../ui/Txt';
 import { InvoicePaySheet } from './InvoicePaySheet';
 import { PurchaseSheet } from './PurchaseSheet';
-import { invoiceText } from './status';
+import { invoiceBadge } from './status';
 
 /** Uma fatura do cartão, mês a mês. */
 export function InvoicePanel({ card }: { card: Card }) {
@@ -23,7 +25,7 @@ export function InvoicePanel({ card }: { card: Card }) {
   const month = chosen ?? card.focus.month;
   const query = useInvoice(card.id, month);
   const categories = useCategories().data ?? [];
-  const unpay = useAction(() => api(`/cards/${card.id}/invoices/${month}/unpay`, { method: 'POST' }));
+  const unpay = useAction(() => api(`/cards/${card.id}/invoices/${month}/unpay`, { method: 'POST' }), 'Pagamento desfeito');
   const invoice = query.data;
 
   const details = (item: InvoiceItem) =>
@@ -37,27 +39,38 @@ export function InvoicePanel({ card }: { card: Card }) {
 
   return (
     <View style={styles.wrap}>
-      <MonthSwitcher month={month} onChange={setChosen} />
-      <Status loading={query.isPending} error={query.error ?? unpay.error} onRetry={query.refetch} />
+      <Glass style={styles.invoice}>
+        <MonthSwitcher month={month} onChange={setChosen} />
+        <Status loading={query.isPending} error={query.error} onRetry={query.refetch} />
+        {invoice ? (
+          <>
+            <View style={styles.total}>
+              <Txt variant="hero" testID="invoice-total">{formatBRL(invoice.totalCents)}</Txt>
+              <View>
+                <Badge {...invoiceBadge(invoice)} />
+              </View>
+            </View>
+            <View style={styles.actions}>
+              {invoice.totalCents > invoice.paidCents ? (
+                <Button
+                  label="Pagar fatura"
+                  icon="checkmark-done"
+                  onPress={() => {
+                    // Sem isto, ao quitar, a tela pularia para a fatura seguinte.
+                    setChosen(month);
+                    setPaying(true);
+                  }}
+                />
+              ) : null}
+              {invoice.paidCents ? (
+                <Button variant="secondary" label="Desfazer pagamento" busy={unpay.isPending} onPress={() => unpay.mutate()} />
+              ) : null}
+            </View>
+          </>
+        ) : null}
+      </Glass>
       {invoice ? (
         <>
-          <View style={styles.total}>
-            <Txt variant="hero" testID="invoice-total">{formatBRL(invoice.totalCents)}</Txt>
-            <Txt tone={invoiceText(invoice).tone}>{invoiceText(invoice).text}</Txt>
-          </View>
-          <View style={styles.actions}>
-            {invoice.totalCents > invoice.paidCents ? <Button
-                label="Pagar fatura"
-                onPress={() => {
-                  // Sem isto, ao quitar, a tela pularia para a fatura seguinte.
-                  setChosen(month);
-                  setPaying(true);
-                }}
-              /> : null}
-            {invoice.paidCents ? (
-              <Button variant="secondary" label="Desfazer pagamento" busy={unpay.isPending} onPress={() => unpay.mutate()} />
-            ) : null}
-          </View>
           <Group title="Compras">
             {invoice.items.length === 0 ? <EmptyRow text="Nenhuma compra nesta fatura." /> : null}
             {invoice.items.map((item) => (
@@ -80,6 +93,7 @@ export function InvoicePanel({ card }: { card: Card }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: space.lg },
-  total: { gap: space.xs },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  invoice: { padding: space.lg, gap: space.md, alignItems: 'center' },
+  total: { gap: space.xs, alignItems: 'center' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
 });

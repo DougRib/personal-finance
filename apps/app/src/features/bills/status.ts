@@ -1,19 +1,22 @@
 import type { Occurrence } from '@mywallet/contracts';
-import { formatDateBR, occurrenceStatus, todayISO } from '@mywallet/domain';
+import { dueAlert, formatDateBR, todayISO } from '@mywallet/domain';
+import type { BadgeTone } from '../../ui/Badge';
 
-export const statusOf = (o: Occurrence) => occurrenceStatus({ paid: o.paidOn !== null, dueOn: o.dueOn }, todayISO());
-
-export function statusText(o: Occurrence): { text: string; tone: 'muted' | 'paid' | 'late' } {
+/** O selo da conta: paga, atrasada (vermelho), vencendo (amarelo) ou só a data. */
+export function statusBadge(o: Occurrence): { label: string; tone: BadgeTone } {
   const receive = o.direction === 'receive';
-  const due = formatDateBR(o.dueOn).slice(0, 5);
-  switch (statusOf(o)) {
+  const short = (date: string) => formatDateBR(date).slice(0, 5);
+  const today = todayISO();
+  const due = `${receive ? 'Esperada em' : 'Vence em'} ${short(o.dueOn)}`;
+
+  switch (dueAlert({ paid: o.paidOn !== null, dueOn: o.dueOn }, today)) {
     case 'paid':
-      return { text: `${receive ? 'Recebida' : 'Paga'} em ${formatDateBR(o.paidOn!).slice(0, 5)}`, tone: 'paid' };
+      return { label: `${receive ? 'Recebida' : 'Paga'} em ${short(o.paidOn!)}`, tone: 'success' };
     case 'late':
-      return { text: `Atrasada, ${receive ? 'esperada' : 'venceu'} em ${due}`, tone: 'late' };
-    case 'today':
-      return { text: receive ? 'Esperada para hoje' : 'Vence hoje', tone: 'muted' };
+      return { label: `Atrasada, ${receive ? 'esperada' : 'venceu'} em ${short(o.dueOn)}`, tone: 'danger' };
+    case 'soon':
+      return { label: o.dueOn === today ? (receive ? 'Esperada para hoje' : 'Vence hoje') : due, tone: 'warning' };
     default:
-      return { text: `${receive ? 'Esperada em' : 'Vence em'} ${due}`, tone: 'muted' };
+      return { label: due, tone: 'neutral' };
   }
 }
