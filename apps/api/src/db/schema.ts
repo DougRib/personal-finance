@@ -96,13 +96,69 @@ export const occurrences = pgTable(
   ],
 );
 
+export const cards = pgTable(
+  'cards',
+  {
+    id: id(),
+    userId: owner(),
+    name: text('name').notNull(),
+    limitCents: cents('limit_cents').notNull(),
+    closingDay: integer('closing_day').notNull(),
+    dueDay: integer('due_day').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('cards_owner').on(t.id, t.userId),
+    check('cards_days', sql`${t.closingDay} between 1 and 31 and ${t.dueDay} between 1 and 31`),
+  ],
+);
+
+export const purchases = pgTable(
+  'card_purchases',
+  {
+    id: id(),
+    userId: owner(),
+    cardId: uuid('card_id').notNull(),
+    description: text('description').notNull(),
+    totalCents: cents('total_cents').notNull(),
+    installmentCount: integer('installment_count').notNull(),
+    date: date('date').notNull(),
+    categoryId: uuid('category_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('purchases_owner').on(t.id, t.userId),
+    foreignKey({ columns: [t.cardId, t.userId], foreignColumns: [cards.id, cards.userId] }),
+    foreignKey({ columns: [t.categoryId, t.userId], foreignColumns: [categories.id, categories.userId] }),
+    check('purchases_total', sql`${t.totalCents} > 0`),
+  ],
+);
+
+/** Onde cada parcela cai. A fatura é o conjunto das parcelas de um mês. */
+export const installments = pgTable(
+  'card_installments',
+  {
+    id: id(),
+    userId: owner(),
+    purchaseId: uuid('purchase_id').notNull(),
+    number: integer('number').notNull(),
+    invoiceMonth: text('invoice_month').notNull(),
+    amountCents: cents('amount_cents').notNull(),
+  },
+  (t) => [
+    unique('installments_number').on(t.purchaseId, t.number),
+    index('installments_user_month').on(t.userId, t.invoiceMonth),
+    foreignKey({ columns: [t.purchaseId, t.userId], foreignColumns: [purchases.id, purchases.userId] }).onDelete('cascade'),
+  ],
+);
+
 export const transactions = pgTable(
   'transactions',
   {
     id: id(),
     userId: owner(),
     accountId: uuid('account_id').notNull(),
-    kind: text('kind', { enum: ['income', 'expense', 'transfer_in', 'transfer_out', 'adjustment'] }).notNull(),
+    kind: text('kind', { enum: ['income', 'expense', 'transfer_in', 'transfer_out', 'adjustment', 'card_payment'] }).notNull(),
     amountCents: cents('amount_cents').notNull(),
     date: date('date').notNull(),
     description: text('description').notNull(),
@@ -111,6 +167,9 @@ export const transactions = pgTable(
     transferId: uuid('transfer_id'),
     /** Único: uma conta não pode ser paga duas vezes. */
     occurrenceId: uuid('occurrence_id').unique(),
+    /** Pagamento de fatura: qual cartão e qual mês. */
+    cardId: uuid('card_id'),
+    invoiceMonth: text('invoice_month'),
     createdAt: createdAt(),
   },
   (t) => [
@@ -119,5 +178,10 @@ export const transactions = pgTable(
     foreignKey({ columns: [t.accountId, t.userId], foreignColumns: [accounts.id, accounts.userId] }),
     foreignKey({ columns: [t.categoryId, t.userId], foreignColumns: [categories.id, categories.userId] }),
     foreignKey({ columns: [t.occurrenceId, t.userId], foreignColumns: [occurrences.id, occurrences.userId] }),
+    foreignKey({ columns: [t.cardId, t.userId], foreignColumns: [cards.id, cards.userId] }),
+    check(
+      'transactions_invoice',
+      sql`(${t.kind} = 'card_payment') = (${t.cardId} is not null and ${t.invoiceMonth} is not null)`,
+    ),
   ],
 );

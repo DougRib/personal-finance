@@ -9,6 +9,7 @@ import type { Config } from '../config';
 import type { Database } from '../db/database';
 import { accountRoutes } from '../modules/accounts/routes';
 import { billRoutes } from '../modules/bills/routes';
+import { cardRoutes } from '../modules/cards/routes';
 import { categoryRoutes } from '../modules/categories/routes';
 import { authRoutes } from '../modules/identity/routes';
 import { authenticate } from '../modules/identity/sessions';
@@ -85,6 +86,7 @@ export async function buildServer(database: Database, config: Config) {
       await api.register(categoryRoutes, { database });
       await api.register(ledgerRoutes, { database });
       await api.register(billRoutes, { database });
+      await api.register(cardRoutes, { database });
       await api.register(insightRoutes, { database });
       await api.register(privacyRoutes, { database, config });
     },

@@ -22,6 +22,20 @@
       "when": 1798320430926,
       "tag": "0002_totp_last_step",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798321819164,
+      "tag": "0003_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798321821479,
+      "tag": "0004_cards_rls",
+      "breakpoints": true
     }
   ]
 }

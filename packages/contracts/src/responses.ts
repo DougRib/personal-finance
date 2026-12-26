@@ -1,6 +1,7 @@
 import type {
   BillDirection,
   Cents,
+  InvoiceStatus,
   ISODate,
   Month,
   MonthForecast,
@@ -55,6 +56,8 @@ export interface Transaction {
   method: PaymentMethod;
   transferId: string | null;
   occurrenceId: string | null;
+  /** Preenchido no pagamento de fatura. */
+  cardId: string | null;
 }
 
 export interface Bill {
@@ -83,10 +86,51 @@ export interface Occurrence {
   paidOn: ISODate | null;
 }
 
+export interface Invoice {
+  cardId: string;
+  cardName: string;
+  /** Mês do vencimento. */
+  month: Month;
+  closingOn: ISODate;
+  dueOn: ISODate;
+  totalCents: Cents;
+  paidCents: Cents;
+  status: InvoiceStatus;
+}
+
+export interface InvoiceItem {
+  purchaseId: string;
+  description: string;
+  categoryId: string | null;
+  /** Data da compra. */
+  date: ISODate;
+  number: number;
+  count: number;
+  amountCents: Cents;
+}
+
+export interface InvoiceDetail extends Invoice {
+  items: InvoiceItem[];
+}
+
+export interface Card {
+  id: string;
+  name: string;
+  limitCents: Cents;
+  closingDay: number;
+  dueDay: number;
+  /** Parcelas ainda não pagas, inclusive as futuras. */
+  usedCents: Cents;
+  /** A fatura a mostrar primeiro: a mais antiga fechada sem pagar, ou a aberta. */
+  focus: Invoice;
+}
+
 export interface Overview {
   forecast: MonthForecast;
   /** Contas do mês corrente mais as atrasadas de meses anteriores. */
   occurrences: Occurrence[];
+  /** Faturas que vencem no mês mais as que ficaram para trás. */
+  invoices: Invoice[];
   cashflow: { month: Month; incomeCents: Cents; expenseCents: Cents }[];
   spending: { categoryId: string | null; totalCents: Cents }[];
 }

@@ -3,7 +3,7 @@ import { asc } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Config } from '../../config';
 import type { Database } from '../../db/database';
-import { bills, occurrences, transactions } from '../../db/schema';
+import { bills, cards, installments, occurrences, purchases, transactions } from '../../db/schema';
 import { parse } from '../../http/request';
 import { listAccounts } from '../accounts/repository';
 import { listCategories } from '../categories/repository';
@@ -22,6 +22,9 @@ export async function privacyRoutes(app: FastifyInstance, { database, config }: 
       bills: await tx.select().from(bills).orderBy(asc(bills.createdAt)),
       occurrences: await tx.select().from(occurrences).orderBy(asc(occurrences.dueOn)),
       transactions: await tx.select().from(transactions).orderBy(asc(transactions.date)),
+      cards: await tx.select().from(cards).orderBy(asc(cards.createdAt)),
+      purchases: await tx.select().from(purchases).orderBy(asc(purchases.date)),
+      installments: await tx.select().from(installments).orderBy(asc(installments.invoiceMonth)),
     })),
   );
 

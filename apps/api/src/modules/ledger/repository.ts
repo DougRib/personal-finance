@@ -34,6 +34,7 @@ export function listTransactions(tx: Tx, { from, to, q, accountId, categoryId }:
       method: transactions.method,
       transferId: transactions.transferId,
       occurrenceId: transactions.occurrenceId,
+      cardId: transactions.cardId,
     })
     .from(transactions)
     .where(and(...filters))

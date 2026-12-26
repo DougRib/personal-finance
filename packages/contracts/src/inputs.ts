@@ -71,6 +71,27 @@ export const overviewQuery = z.object({ today: isoDate });
 export const occurrencePatch = z.object({ amountCents });
 export const payInput = z.object({ accountId: id, amountCents, date: isoDate, method: paymentMethod.default('pix') });
 
+const cardDay = z.int().min(1).max(31);
+export const cardInput = z.object({ name, limitCents: amountCents, closingDay: cardDay, dueDay: cardDay });
+export const cardPatch = cardInput.partial();
+export const MAX_INSTALLMENTS = 48;
+export const purchaseInput = z
+  .object({
+    description: name,
+    /** Valor total da compra, não da parcela. */
+    amountCents,
+    date: isoDate,
+    categoryId: id.nullable(),
+    installments: z.int().min(1).max(MAX_INSTALLMENTS).default(1),
+    paidBefore: z.int().min(0).default(0),
+  })
+  .refine((v) => v.paidBefore < v.installments, 'Sobra pelo menos uma parcela')
+  .refine((v) => v.amountCents >= v.installments, 'Valor menor que o número de parcelas');
+export const movePurchaseInput = z.object({ direction: z.literal([-1, 1]) });
+export const invoiceQuery = z.object({ today: isoDate });
+
+export type CardInput = z.input<typeof cardInput>;
+export type PurchaseInput = z.input<typeof purchaseInput>;
 export type RegisterInput = z.input<typeof registerInput>;
 export type LoginInput = z.input<typeof loginInput>;
 export type AccountInput = z.input<typeof accountInput>;
