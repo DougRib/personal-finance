@@ -1,0 +1,134 @@
+import { expect, test, type Page } from '@playwright/test';
+import { generate } from 'otplib';
+
+const email = 'e2e@teste.dev';
+const password = 'senha-ficticia-123';
+const shots = process.env.SHOTS_DIR;
+
+const money = (text: string) => new RegExp(`R\\$\\s${text.replace('.', '\\.')}`);
+const dialog = (page: Page) => page.getByRole('dialog');
+const go = (page: Page, section: string) => page.getByRole('link', { name: section, exact: true }).click();
+const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
+
+async function save(page: Page, button = 'Salvar') {
+  await dialog(page).getByRole('button', { name: button, exact: true }).click();
+  await expect(dialog(page)).toHaveCount(0);
+}
+
+test('uso do dia a dia, do cadastro à exportação', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    // As respostas 401 antes do login são esperadas.
+    if (message.type() === 'error' && !message.text().includes('401')) errors.push(message.text());
+  });
+
+  await page.goto('/');
+  await press(page, 'Primeiro uso: criar acesso');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha (12 caracteres ou mais)').fill(password);
+  await press(page, 'Criar acesso');
+
+  await press(page, 'Cadastrar banco');
+  await dialog(page).getByLabel('Nome').fill('Nubank');
+  await dialog(page).getByLabel('Saldo atual').fill('3.000,00');
+  await save(page);
+  await expect(page.getByTestId('free')).toHaveText(money('3.000,00'));
+
+  await press(page, 'Nova conta');
+  await dialog(page).getByLabel('Nome').fill('Aluguel');
+  await dialog(page).getByLabel('Valor').fill('1.200,00');
+  await dialog(page).getByLabel('Dia do vencimento').fill('31');
+  await dialog(page).getByRole('radio', { name: 'Moradia' }).click();
+  await save(page);
+  await expect(page.getByTestId('free')).toHaveText(money('1.800,00'));
+  if (shots) await page.screenshot({ path: `${shots}/inicio.png`, fullPage: true });
+
+  // Pagar tira do banco e da pendência ao mesmo tempo: a sobra não muda.
+  await press(page, 'Pagar Aluguel');
+  await save(page, 'Confirmar pagamento');
+  await expect(page.getByTestId('free')).toHaveText(money('1.800,00'));
+
+  await go(page, 'Contas');
+  await expect(page.getByText(/^Paga em/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/^Paga em/)).toBeVisible();
+
+  await go(page, 'Bancos');
+  await press(page, 'Novo banco');
+  await dialog(page).getByLabel('Nome').fill('Inter');
+  await save(page);
+  await press(page, 'Transferir');
+  await dialog(page).getByLabel('Valor').fill('500');
+  await save(page, 'Transferir');
+  await expect(page.getByRole('button', { name: /Inter.*500,00/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Nubank.*1\.300,00/ })).toBeVisible();
+
+  await go(page, 'Histórico');
+  await press(page, 'Lançar');
+  await dialog(page).getByLabel('Valor').fill('45,50');
+  await dialog(page).getByLabel('Descrição').fill('Feira da semana');
+  await dialog(page).getByRole('radio', { name: 'Mercado' }).click();
+  await save(page);
+  await expect(page.getByRole('button', { name: /Feira da semana.*45,50/ })).toBeVisible();
+
+  await go(page, 'Contas');
+  await press(page, 'Ver pagamento de Aluguel');
+  await dialog(page).getByRole('button', { name: 'Desfazer pagamento' }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Pagar Aluguel' })).toBeVisible();
+
+  await page.getByRole('button', { name: /^Aluguel/ }).click();
+  await dialog(page).getByRole('button', { name: 'Editar ou excluir a conta' }).click();
+  await dialog(page).getByLabel('Valor').fill('1.300,00');
+  await save(page);
+  await expect(page.getByRole('button', { name: /^Aluguel.*1\.300,00/ })).toBeVisible();
+  await go(page, 'Início');
+  await expect(page.getByTestId('free')).toHaveText(money('1.654,50'));
+  if (shots) {
+    await page.screenshot({ path: `${shots}/inicio-cheio.png`, fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: `${shots}/inicio-celular.png` });
+    await press(page, 'Nova conta');
+    await expect(dialog(page).getByLabel('Nome')).toBeInViewport();
+    await page.screenshot({ path: `${shots}/folha-celular.png` });
+    await dialog(page).getByRole('button', { name: 'Cancelar' }).click();
+  }
+
+  await go(page, 'Ajustes');
+  await page.getByRole('radio', { name: 'Escura' }).click();
+  if (shots) await page.screenshot({ path: `${shots}/ajustes-escuro.png` });
+  const download = page.waitForEvent('download');
+  await press(page, 'Exportar');
+  expect((await download).suggestedFilename()).toMatch(/^mywallet-.*\.json$/);
+
+  await press(page, 'Sair');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(password);
+  await press(page, 'Entrar');
+  await expect(page.getByTestId('free')).toBeVisible();
+
+  // Verificação em duas etapas, de ponta a ponta.
+  await go(page, 'Ajustes');
+  await press(page, 'Ativar');
+  const secret = await page.getByTestId('totp-secret').innerText();
+  await dialog(page).getByLabel('Código').fill(await generate({ secret }));
+  await dialog(page).getByRole('button', { name: 'Ativar', exact: true }).click();
+  await expect(dialog(page).getByText('Guarde estes códigos')).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Fechar' }).click();
+  await press(page, 'Sair');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(password);
+  await press(page, 'Entrar');
+  await page.getByLabel('Código do autenticador').fill(await generate({ secret }));
+  await press(page, 'Entrar');
+  await expect(page.getByTestId('free')).toBeVisible();
+
+  await go(page, 'Ajustes');
+  await press(page, 'Excluir tudo');
+  await dialog(page).getByLabel('Sua senha').fill(password);
+  await dialog(page).getByRole('button', { name: 'Excluir definitivamente' }).click();
+  await expect(page.getByText('Entre na sua conta')).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
