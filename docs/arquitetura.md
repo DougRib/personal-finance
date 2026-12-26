@@ -29,6 +29,8 @@ flowchart LR
 - Datas financeiras são `AAAA-MM-DD`, sem hora. O "hoje" vem do aparelho.
 - O saldo não é gravado: é o saldo inicial mais os lançamentos.
 - "Paga" e "atrasada" não são gravadas: existe o lançamento do pagamento, ou a data passou.
+- A fatura do cartão não é uma tabela: é a soma das parcelas de um mês, menos os pagamentos (`card_payment`).
+  Pagar a fatura não é gasto; o gasto é cada parcela. Operações que mexem em fatura travam o cartão antes.
 - Toda consulta de dados roda em `database.scoped(userId, ...)`. O PostgreSQL filtra por dono (Row-Level Security),
   e chaves estrangeiras compostas impedem apontar para registro de outra pessoa.
 - Mensagem de erro para o usuário é um `AppError`; o resto vira "Algo deu errado".

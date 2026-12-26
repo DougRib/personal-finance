@@ -1,6 +1,6 @@
 # My Wallet (nome provisório): controle financeiro pessoal
 
-**Status:** entrega 1A construída; 1B a fazer (protótipo em [prototipo.html](../../design/prototipo.html))
+**Status:** entrega 1A construída; da 1B, cartão e parcelas construídos (faltam importação, limites, metas e projeção) (protótipo em [prototipo.html](../../design/prototipo.html))
 **Data:** 26/12/2026
 
 ## 0. Decisões
@@ -177,7 +177,8 @@ A estrutura de pastas, as regras e o roteiro para funcionalidades novas estão e
 
 `users`, `sessions`, `accounts`, `categories`, `bills` (a pagar e a receber), `bill_occurrences` e `transactions`.
 
-Ficam para a entrega 1B: `credit_cards`, `invoices`, `installment_plans` e `import_batches`.
+Do cartão: `cards`, `card_purchases` e `card_installments`; a fatura não é tabela, sai das parcelas e dos pagamentos
+([regras](../plans/2026-12-26-cartao-de-credito.md)). Falta `import_batches`, para a importação.
 A separação PF/PJ e o `audit_log` ainda não foram modelados.
 
 ### Segurança

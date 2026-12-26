@@ -30,14 +30,14 @@ Importação, limites por categoria, metas e projeção ficam para planos própr
 
 Cada uma termina com seu teste passando e um commit.
 
-- [ ] **1. Regras** (`packages/domain/src/card.ts`, teste `test/card.test.ts`): `invoiceMonthFor(date, cycle)`,
+- [x] **1. Regras** (`packages/domain/src/card.ts`, teste `test/card.test.ts`): `invoiceMonthFor(date, cycle)`,
   `invoiceDates(month, cycle)`, `splitInstallments(total, count)`, `planInstallments(purchase, cycle)`,
   `invoiceStatus(totals, cycle, today)`; tipo de lançamento `card_payment`.
-- [ ] **2. Formatos** (`packages/contracts`): `cardInput`, `cardPatch`, `purchaseInput`, `movePurchaseInput`;
+- [x] **2. Formatos** (`packages/contracts`): `cardInput`, `cardPatch`, `purchaseInput`, `movePurchaseInput`;
   respostas `Card`, `Invoice`, `InvoiceDetail`; `Overview.invoices`; `Transaction.cardId`.
-- [ ] **3. Banco e API** (`modules/cards/`, teste `apps/api/test/cards.test.ts`): tabelas `cards`,
+- [x] **3. Banco e API** (`modules/cards/`, teste `apps/api/test/cards.test.ts`): tabelas `cards`,
   `card_purchases`, `card_installments` com RLS; rotas `/cards`, `/cards/:id/purchases`,
   `/cards/:id/invoices/:month[/pay|/unpay]`, `/purchases/:id[/move]`; painel e exportação.
-- [ ] **4. Telas** (`apps/app/src/features/cards/`): aba Cartões, compra pelo mesmo formulário de lançamento,
+- [x] **4. Telas** (`apps/app/src/features/cards/`): aba Cartões, compra pelo mesmo formulário de lançamento,
   faturas no painel e na régua.
-- [ ] **5. Fluxo completo** (`e2e/flow.spec.ts`): cadastrar cartão, comprar parcelado, pagar a fatura, conferir a sobra.
+- [x] **5. Fluxo completo** (`e2e/flow.spec.ts`): cadastrar cartão, comprar parcelado, pagar a fatura, conferir a sobra.
