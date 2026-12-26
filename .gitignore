@@ -1,0 +1,52 @@
+node_modules/
+.next/
+dist/
+coverage/
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example
+*.log
+*.pem
+# extratos reais nunca vão para o repositório
+*.ofx
+*.qif
+extratos/
+.playwright-mcp/
+.superpowers/
+
+# banco local e chave de cifragem
+data/
+
+# gerados pelo Expo e pelos testes
+.expo/
+expo-env.d.ts
+
+# chaves, certificados e credenciais dos apps
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+credentials.json
+google-services.json
+GoogleService-Info.plist
+
+# dados financeiros: extratos, exportações do app, bancos e backups
+*.csv
+*.pdf
+*.xls
+*.xlsx
+mywallet-*.json
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+backups/
+
+# anotações particulares e configuração local
+docs/privado/
+.claude/settings.local.json

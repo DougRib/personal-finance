@@ -1,0 +1,23 @@
+{
+  "name": "mywallet",
+  "private": true,
+  "packageManager": "pnpm@10.15.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "api": "pnpm --filter @mywallet/api dev",
+    "app": "pnpm --filter @mywallet/app start",
+    "build:web": "pnpm --filter @mywallet/app build:web",
+    "start": "pnpm --filter @mywallet/api start",
+    "start:lan": "pnpm --filter @mywallet/api start:lan",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
