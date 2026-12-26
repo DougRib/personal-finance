@@ -30,9 +30,14 @@ function watchErrors(page: Page) {
 async function start(page: Page) {
   await page.goto('/');
   await press(page, 'Primeiro uso: criar acesso');
+  await page.getByLabel('Como podemos te chamar?').fill('Ana Souza');
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha (12 caracteres ou mais)').fill(password);
   await press(page, 'Criar acesso');
+  // A apresentação saúda pelo primeiro nome e sai sozinha.
+  await expect(page.getByLabel(/Boas-vindas, Ana/)).toBeVisible();
+  await expect(page.getByLabel(/Boas-vindas, Ana/)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Olá, Ana' })).toBeVisible();
 
   await press(page, 'Cadastrar banco');
   await dialog(page).getByLabel('Nome').fill('Nubank');
@@ -81,6 +86,11 @@ test('uso do dia a dia, do cadastro à exportação', async ({ page }) => {
   await dialog(page).getByRole('radio', { name: 'Mercado' }).click();
   await save(page);
   await expect(page.getByRole('button', { name: /Feira da semana.*45,50/ })).toBeVisible();
+  await press(page, 'Lançar');
+  await dialog(page).getByLabel('Valor').fill('10');
+  await dialog(page).getByLabel('Descrição').fill('Ônibus');
+  await dialog(page).getByRole('radio', { name: 'Transporte' }).click();
+  await save(page);
 
   await go(page, 'Contas');
   await press(page, 'Ver pagamento de Aluguel');
@@ -94,7 +104,17 @@ test('uso do dia a dia, do cadastro à exportação', async ({ page }) => {
   await save(page);
   await expect(page.getByRole('button', { name: /^Aluguel.*1\.300,00/ })).toBeVisible();
   await go(page, 'Início');
-  await expect(page.getByTestId('free')).toHaveText(money('1.654,50'));
+  await expect(page.getByTestId('free')).toHaveText(money('1.644,50'));
+
+  // A legenda do gráfico não pode guardar linhas antigas quando as categorias chegam depois.
+  await page.route('**/api/categories', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Mercado/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Sem categoria/ })).toHaveCount(0);
+  await page.unroute('**/api/categories');
   if (shots) {
     await page.screenshot({ path: `${shots}/inicio-cheio.png`, fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
@@ -103,6 +123,7 @@ test('uso do dia a dia, do cadastro à exportação', async ({ page }) => {
     await expect(dialog(page).getByLabel('Nome')).toBeInViewport();
     await page.screenshot({ path: `${shots}/folha-celular.png` });
     await dialog(page).getByRole('button', { name: 'Cancelar' }).click();
+    await page.setViewportSize({ width: 1280, height: 720 });
   }
 
   await go(page, 'Ajustes');
@@ -221,7 +242,16 @@ test('cartão: compra parcelada, pagamento da fatura e sobra', async ({ page }) 
     await expect(dialog(page).getByLabel('Valor total')).toBeInViewport();
     await page.waitForTimeout(600); // fim da animação da folha
     await page.screenshot({ path: `${shots}/compra-celular.png` });
+    await dialog(page).getByRole('button', { name: 'Cancelar' }).click();
+    await expect(dialog(page)).toHaveCount(0);
   }
+
+  // Em tela estreita a navegação é a barra com o menu.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await press(page, 'Menu');
+  await dialog(page).getByRole('link', { name: 'Bancos', exact: true }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Bancos' })).toBeVisible();
 
   // O 409 de mover a parcela paga aparece no console do navegador.
   expect(errors.filter((e) => !e.includes('409'))).toEqual([]);
