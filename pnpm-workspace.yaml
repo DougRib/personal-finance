@@ -1,3 +1,9 @@
 packages:
   - apps/*
   - packages/*
+
+overrides:
+  # O react-native-svg só usa o css-select na entrada opcional 'react-native-svg/css', que o app
+  # não importa. Sem ele, o domutils com falhas graves (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr)
+  # não é instalado. Antes de usar aquela entrada, remova esta linha.
+  'react-native-svg>css-select': '-'
