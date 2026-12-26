@@ -5,6 +5,8 @@ import { PORT } from './e2e/server';
 export default defineConfig({
   testDir: 'e2e',
   timeout: 90_000,
+  // Na CI o erro vira anotação na execução, visível sem abrir o log.
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
   globalSetup: './e2e/server.ts',
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,

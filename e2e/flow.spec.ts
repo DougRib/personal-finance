@@ -142,6 +142,8 @@ test('uso do dia a dia, do cadastro à exportação', async ({ page }) => {
   // Verificação em duas etapas, de ponta a ponta.
   await go(page, 'Ajustes');
   await press(page, 'Ativar');
+  // A folha entra animada e começa oculta: innerText não espera e leria vazio.
+  await expect(page.getByTestId('totp-secret')).toBeVisible();
   const secret = await page.getByTestId('totp-secret').innerText();
   await dialog(page).getByLabel('Código').fill(await generate({ secret }));
   await dialog(page).getByRole('button', { name: 'Ativar', exact: true }).click();
