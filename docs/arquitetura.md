@@ -1,0 +1,61 @@
+# Arquitetura
+
+## Visão geral
+
+```mermaid
+flowchart LR
+  app["apps/app<br/>Expo: Android, iPhone, web"] -->|HTTP| api["apps/api<br/>Fastify"]
+  api --> db[("PostgreSQL<br/>ou PGlite embutido")]
+  app --> contracts["packages/contracts<br/>formatos da API"]
+  api --> contracts
+  app --> domain["packages/domain<br/>regras puras"]
+  api --> domain
+  contracts --> domain
+```
+
+| Pasta | Responsabilidade | Não pode |
+|---|---|---|
+| `packages/domain` | Dinheiro, datas, vencimentos, saldo, sobra | Depender de qualquer pacote (há teste) |
+| `packages/contracts` | Validação das entradas (Zod) e tipos das respostas | Acessar rede ou banco |
+| `apps/api/src/modules/<nome>` | `routes.ts` (HTTP), `service.ts` (casos de uso), `repository.ts` (consultas) | Colocar regra de negócio na rota |
+| `apps/app/app` | Uma linha por rota | Ter lógica |
+| `apps/app/src/features/<nome>` | Telas e formulários de cada funcionalidade | Definir cores ou chamar `fetch` direto |
+| `apps/app/src/ui` | Componentes e tema | Conhecer finanças |
+| `apps/app/src/lib` | Cliente da API, sessão, buscas | Desenhar tela |
+
+## Regras que todo código segue
+
+- Dinheiro é inteiro em centavos.
+- Datas financeiras são `AAAA-MM-DD`, sem hora. O "hoje" vem do aparelho.
+- O saldo não é gravado: é o saldo inicial mais os lançamentos.
+- "Paga" e "atrasada" não são gravadas: existe o lançamento do pagamento, ou a data passou.
+- Toda consulta de dados roda em `database.scoped(userId, ...)`. O PostgreSQL filtra por dono (Row-Level Security),
+  e chaves estrangeiras compostas impedem apontar para registro de outra pessoa.
+- Mensagem de erro para o usuário é um `AppError`; o resto vira "Algo deu errado".
+- Nada de valor, descrição ou busca em log.
+
+## Adicionar uma funcionalidade
+
+Exemplo: limite por categoria.
+
+1. **Regra:** escreva o teste e a função em `packages/domain`.
+2. **Formato:** acrescente a entrada e a resposta em `packages/contracts`.
+3. **Banco:** edite `apps/api/src/db/schema.ts` e rode `pnpm --filter @mywallet/api db:generate`.
+   Tabela nova com dado de usuário precisa de `user_id`, `GRANT` e política de RLS numa migração
+   (`drizzle-kit generate --custom`; veja `0001_rls.sql`).
+4. **API:** crie `modules/budgets/` e registre em `http/server.ts`. Teste, inclusive o acesso por outro usuário.
+5. **App:** crie `src/features/budgets/`, a busca em `lib/queries.ts` e a rota em `app/(main)/`.
+
+## Segurança
+
+| Proteção | Onde |
+|---|---|
+| Senha com Argon2id | `modules/identity/service.ts` |
+| Sessão revogável, só o hash no banco | `modules/identity/sessions.ts` |
+| Cookie `httpOnly` e `SameSite=Strict` na web; cofre do sistema no celular | `identity/routes.ts`, `lib/storage.ts` |
+| Contra CSRF, cabeçalho próprio em toda escrita | `http/server.ts` |
+| Limite de tentativas de login | `identity/routes.ts` |
+| 2FA com segredo cifrado (AES-256-GCM) | `identity/crypto.ts` |
+
+Pendente: passkeys, bloquear o reuso do mesmo código de 2FA dentro da janela de validade, limpeza de sessões vencidas
+e cifragem dos arquivos do banco.
