@@ -12,7 +12,8 @@ const password = z.string().min(1).max(128);
 
 export const PASSWORD_MIN = 12;
 
-export const registerInput = z.object({ email, password: z.string().min(PASSWORD_MIN).max(128) });
+export const registerInput = z.object({ email, password: z.string().min(PASSWORD_MIN).max(128), name: name.optional() });
+export const profileInput = z.object({ name });
 export const loginInput = z.object({ email, password, code: z.string().trim().max(20).optional() });
 export const totpEnableInput = z.object({ code: z.string().trim().min(6).max(8) });
 export const passwordInput = z.object({ password });

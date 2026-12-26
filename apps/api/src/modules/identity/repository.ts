@@ -24,7 +24,7 @@ export async function insertUser(
   { root }: Database,
   email: string,
   passwordHash: string,
-  { onlyFirst }: { onlyFirst: boolean },
+  { onlyFirst, name }: { onlyFirst: boolean; name?: string },
 ): Promise<UserRow | null> {
   return root.transaction(async (tx) => {
     if (onlyFirst) {
@@ -33,7 +33,7 @@ export async function insertUser(
       const [row] = await tx.select({ total: count() }).from(users);
       if (row?.total) return null;
     }
-    const [user] = await tx.insert(users).values({ email, passwordHash }).returning();
+    const [user] = await tx.insert(users).values({ email, passwordHash, name }).returning();
     const rows = Object.entries(DEFAULT_CATEGORIES).flatMap(([kind, names]) =>
       names.map((name) => ({ userId: user!.id, name, kind: kind as 'expense' | 'income' })),
     );

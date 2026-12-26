@@ -117,6 +117,9 @@ export async function invoiceDetail(tx: Tx, card: CardRow, month: Month, today: 
   return { ...toInvoice(card, month, totals, today), items };
 }
 
+export const allInstallments = (tx: Tx) =>
+  tx.select({ invoiceMonth: installments.invoiceMonth, amountCents: installments.amountCents }).from(installments);
+
 /** Parcelas como gasto do mês da fatura, para os gráficos. */
 export async function cardExpenses(tx: Tx, from: Month, to: Month) {
   const rows = await tx

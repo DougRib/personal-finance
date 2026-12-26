@@ -11,7 +11,7 @@ import * as repo from './repository';
 const APP_NAME = 'My Wallet';
 const invalidLogin = () => new AppError(401, 'invalid_credentials', 'E-mail, senha ou código incorretos.');
 
-export const toUser = (row: repo.UserRow): User => ({ id: row.id, email: row.email, totpEnabled: row.totpEnabled });
+export const toUser = (row: repo.UserRow): User => ({ id: row.id, email: row.email, name: row.name, totpEnabled: row.totpEnabled });
 
 export function identityService(database: Database, config: Config) {
   // Comparar com um hash falso deixa o tempo igual quando o e-mail não existe.
@@ -48,11 +48,16 @@ export function identityService(database: Database, config: Config) {
     userById,
     checkPassword,
 
-    async register(email: string, password: string) {
+    async rename(userId: string, name: string) {
+      await repo.updateUser(database, userId, { name });
+      return userById(userId);
+    },
+
+    async register(email: string, password: string, name?: string) {
       const passwordHash = await hash(password);
       let user: repo.UserRow | null;
       try {
-        user = await repo.insertUser(database, email, passwordHash, { onlyFirst: !config.allowSignup });
+        user = await repo.insertUser(database, email, passwordHash, { onlyFirst: !config.allowSignup, name });
       } catch (error) {
         if (isUniqueViolation(error)) throw conflict('Este e-mail já está cadastrado.');
         throw error;

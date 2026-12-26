@@ -1,4 +1,4 @@
-import { loginInput, passwordInput, registerInput, totpEnableInput, type AuthResult } from '@mywallet/contracts';
+import { loginInput, passwordInput, profileInput, registerInput, totpEnableInput, type AuthResult } from '@mywallet/contracts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Config } from '../../config';
 import type { Database } from '../../db/database';
@@ -28,8 +28,8 @@ export async function authRoutes(app: FastifyInstance, { database, config }: { d
   }
 
   app.post('/register', limited, async (request, reply) => {
-    const { email, password } = parse(registerInput, request.body);
-    const user = await service.register(email, password);
+    const { email, password, name } = parse(registerInput, request.body);
+    const user = await service.register(email, password, name);
     reply.status(201);
     return openSession(request, reply, user);
   });
@@ -45,6 +45,11 @@ export async function authRoutes(app: FastifyInstance, { database, config }: { d
   });
 
   app.get('/me', signedIn, async (request) => toUser(await service.userById(request.userId)));
+
+  app.patch('/me', signedIn, async (request) => {
+    const { name } = parse(profileInput, request.body);
+    return toUser(await service.rename(request.userId, name));
+  });
 
   app.post('/2fa/setup', signedIn, async (request) => service.setupTotp(request.userId));
 

@@ -10,6 +10,7 @@ const cents = (name: string) => bigint(name, { mode: 'number' });
 export const users = pgTable('users', {
   id: id(),
   email: text('email').notNull().unique(),
+  name: text('name'),
   passwordHash: text('password_hash').notNull(),
   totpSecret: text('totp_secret'),
   totpEnabled: boolean('totp_enabled').notNull().default(false),

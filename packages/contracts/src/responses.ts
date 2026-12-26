@@ -14,6 +14,8 @@ import type { AccountKind, CategoryKind } from './inputs';
 export interface User {
   id: string;
   email: string;
+  /** Como a pessoa quer ser chamada. */
+  name: string | null;
   totpEnabled: boolean;
 }
 
@@ -133,4 +135,8 @@ export interface Overview {
   invoices: Invoice[];
   cashflow: { month: Month; incomeCents: Cents; expenseCents: Cents }[];
   spending: { categoryId: string | null; totalCents: Cents }[];
+  /** Saldo somado de todos os bancos no fim de cada um dos últimos meses. */
+  balanceHistory: { month: Month; balanceCents: Cents }[];
+  /** Contas e parcelas já previstas para os próximos meses. */
+  committed: { month: Month; billsCents: Cents; cardCents: Cents }[];
 }
