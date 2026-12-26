@@ -120,7 +120,9 @@ test('uso do dia a dia, do cadastro à exportação', async ({ page }) => {
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha').fill(password);
   await press(page, 'Entrar');
-  await page.getByLabel('Código do autenticador').fill(await generate({ secret }));
+  // O código da ativação já foi usado; aqui vai o do intervalo seguinte.
+  const epoch = Math.floor(Date.now() / 1000) + 30;
+  await page.getByLabel('Código do autenticador').fill(await generate({ secret, epoch }));
   await press(page, 'Entrar');
   await expect(page.getByTestId('free')).toBeVisible();
 

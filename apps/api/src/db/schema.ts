@@ -13,6 +13,8 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash').notNull(),
   totpSecret: text('totp_secret'),
   totpEnabled: boolean('totp_enabled').notNull().default(false),
+  /** Intervalo de 30 s do último código aceito: o mesmo código não vale de novo. */
+  totpLastStep: integer('totp_last_step'),
   recoveryHashes: text('recovery_hashes').array().notNull().default(sql`'{}'::text[]`),
   createdAt: createdAt(),
 });

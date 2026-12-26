@@ -56,6 +56,6 @@ Exemplo: limite por categoria.
 | Contra CSRF, cabeçalho próprio em toda escrita | `http/server.ts` |
 | Limite de tentativas de login | `identity/routes.ts` |
 | 2FA com segredo cifrado (AES-256-GCM) | `identity/crypto.ts` |
+| Cada código de 2FA e de recuperação vale uma única vez, mesmo em pedidos simultâneos | `identity/repository.ts` |
 
-Pendente: passkeys, bloquear o reuso do mesmo código de 2FA dentro da janela de validade, limpeza de sessões vencidas
-e cifragem dos arquivos do banco.
+Pendente: passkeys, limpeza de sessões vencidas e cifragem dos arquivos do banco.

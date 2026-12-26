@@ -31,18 +31,17 @@ export function identityService(database: Database, config: Config) {
     return user;
   }
 
-  async function validCode(secret: string, code: string) {
+  /** Confere o código do autenticador e o marca como usado. */
+  async function useTotpCode(userId: string, secret: string, code: string) {
     if (!/^\d{6}$/.test(code)) return false;
-    return (await verifyTotp({ secret: decrypt(secret, config.encryptionKey), token: code, epochTolerance: 30 })).valid;
+    const result = await verifyTotp({ secret: decrypt(secret, config.encryptionKey), token: code, epochTolerance: 30 });
+    return result.valid && 'timeStep' in result && repo.claimTotpStep(database, userId, result.timeStep);
   }
 
-  /** Aceita o código do autenticador ou um código de recuperação, que é descartado. */
+  /** Aceita o código do autenticador ou um código de recuperação, cada um uma única vez. */
   async function secondFactor(user: repo.UserRow, code: string) {
-    if (user.totpSecret && (await validCode(user.totpSecret, code))) return true;
-    const used = sha256(code);
-    if (!user.recoveryHashes.includes(used)) return false;
-    await repo.updateUser(database, user.id, { recoveryHashes: user.recoveryHashes.filter((h) => h !== used) });
-    return true;
+    if (user.totpSecret && (await useTotpCode(user.id, user.totpSecret, code))) return true;
+    return repo.consumeRecoveryCode(database, user.id, sha256(code));
   }
 
   return {
@@ -50,15 +49,16 @@ export function identityService(database: Database, config: Config) {
     checkPassword,
 
     async register(email: string, password: string) {
-      if (!config.allowSignup && (await repo.countUsers(database)) > 0) {
-        throw new AppError(403, 'signup_closed', 'O cadastro está fechado neste servidor.');
-      }
+      const passwordHash = await hash(password);
+      let user: repo.UserRow | null;
       try {
-        return await repo.insertUser(database, email, await hash(password));
+        user = await repo.insertUser(database, email, passwordHash, { onlyFirst: !config.allowSignup });
       } catch (error) {
         if (isUniqueViolation(error)) throw conflict('Este e-mail já está cadastrado.');
         throw error;
       }
+      if (!user) throw new AppError(403, 'signup_closed', 'O cadastro está fechado neste servidor.');
+      return user;
     },
 
     async login(email: string, password: string, code?: string) {
@@ -76,14 +76,14 @@ export function identityService(database: Database, config: Config) {
       const user = await userById(userId);
       if (user.totpEnabled) throw conflict('A verificação em duas etapas já está ativa.');
       const secret = generateSecret();
-      await repo.updateUser(database, userId, { totpSecret: encrypt(secret, config.encryptionKey) });
+      await repo.updateUser(database, userId, { totpSecret: encrypt(secret, config.encryptionKey), totpLastStep: null });
       const uri = generateURI({ issuer: APP_NAME, label: user.email, secret });
       return { secret, uri, qrCode: await QRCode.toDataURL(uri, { margin: 1, width: 220 }) };
     },
 
     async enableTotp(userId: string, code: string) {
       const user = await userById(userId);
-      if (user.totpEnabled || !user.totpSecret || !(await validCode(user.totpSecret, code))) {
+      if (user.totpEnabled || !user.totpSecret || !(await useTotpCode(userId, user.totpSecret, code))) {
         throw new AppError(400, 'invalid_code', 'Código incorreto.');
       }
       const recoveryCodes = Array.from({ length: 8 }, recoveryCode);
@@ -93,7 +93,7 @@ export function identityService(database: Database, config: Config) {
 
     async disableTotp(userId: string, password: string) {
       await checkPassword(userId, password);
-      await repo.updateUser(database, userId, { totpEnabled: false, totpSecret: null, recoveryHashes: [] });
+      await repo.updateUser(database, userId, { totpEnabled: false, totpSecret: null, totpLastStep: null, recoveryHashes: [] });
     },
   };
 }
