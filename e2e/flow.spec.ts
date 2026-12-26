@@ -7,7 +7,9 @@ const shots = process.env.SHOTS_DIR;
 
 const money = (text: string) => new RegExp(`R\\$\\s${text.replace('.', '\\.')}`);
 const dialog = (page: Page) => page.getByRole('dialog');
-const go = (page: Page, section: string) => page.getByRole('link', { name: section, exact: true }).click();
+// A aba com alerta tem o aviso no nome: "Contas, 1 atrasada".
+const go = (page: Page, section: string) => page.getByRole('link', { name: new RegExp(`^${section}(,|$)`) }).click();
+const toast = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
 const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
 
 async function save(page: Page, button = 'Salvar') {
@@ -43,6 +45,7 @@ async function start(page: Page) {
   await dialog(page).getByLabel('Nome').fill('Nubank');
   await dialog(page).getByLabel('Saldo atual').fill('3.000,00');
   await save(page);
+  await expect(toast(page, 'Banco salvo')).toBeVisible();
   await expect(page.getByTestId('free')).toHaveText(money('3.000,00'));
 }
 
@@ -51,17 +54,22 @@ test('uso do dia a dia, do cadastro à exportação', async ({ page }) => {
   await start(page);
 
   await press(page, 'Nova conta');
+  // Salvar e fechar ficam à vista sem rolar o formulário.
+  await expect(dialog(page).getByRole('button', { name: 'Salvar', exact: true })).toBeInViewport();
+  await expect(dialog(page).getByRole('button', { name: 'Fechar', exact: true })).toBeInViewport();
   await dialog(page).getByLabel('Nome').fill('Aluguel');
   await dialog(page).getByLabel('Valor').fill('1.200,00');
   await dialog(page).getByLabel('Dia do vencimento').fill('31');
   await dialog(page).getByRole('radio', { name: 'Moradia' }).click();
   await save(page);
+  await expect(toast(page, 'Conta salva')).toBeVisible();
   await expect(page.getByTestId('free')).toHaveText(money('1.800,00'));
   if (shots) await page.screenshot({ path: `${shots}/inicio.png`, fullPage: true });
 
   // Pagar tira do banco e da pendência ao mesmo tempo: a sobra não muda.
   await press(page, 'Pagar Aluguel');
   await save(page, 'Confirmar pagamento');
+  await expect(toast(page, 'Pagamento registrado')).toBeVisible();
   await expect(page.getByTestId('free')).toHaveText(money('1.800,00'));
 
   await go(page, 'Contas');
@@ -159,6 +167,20 @@ test('uso do dia a dia, do cadastro à exportação', async ({ page }) => {
   await press(page, 'Entrar');
   await expect(page.getByTestId('free')).toBeVisible();
 
+  // Conta que vence hoje: selo na linha, alerta na aba e no início.
+  await go(page, 'Contas');
+  // O Início também tem um atalho "Nova conta": espera a aba abrir antes de clicar.
+  await expect(page.getByRole('heading', { name: 'Contas' })).toBeVisible();
+  await press(page, 'Nova conta');
+  await dialog(page).getByLabel('Nome').fill('Gás');
+  await dialog(page).getByLabel('Valor').fill('10');
+  await dialog(page).getByLabel('Dia do vencimento').fill(String(await page.evaluate(() => new Date().getDate())));
+  await save(page);
+  await expect(page.getByRole('button', { name: /Gás.*Vence hoje/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Contas, \d+ / })).toBeVisible();
+  await go(page, 'Início');
+  await expect(page.getByText(/vencem? em até 3 dias/)).toBeVisible();
+
   await go(page, 'Ajustes');
   await press(page, 'Excluir tudo');
   await dialog(page).getByLabel('Sua senha').fill(password);
@@ -220,7 +242,7 @@ test('cartão: compra parcelada, pagamento da fatura e sobra', async ({ page }) 
   await page.getByRole('button', { name: /Notebook/ }).click();
   await dialog(page).getByRole('button', { name: 'Mover para a próxima fatura' }).click();
   // A primeira parcela já está paga: mover deixaria aquela fatura paga a mais.
-  await expect(dialog(page).getByText(/fatura já paga/)).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: /fatura já paga/ })).toBeVisible();
   await dialog(page).getByRole('button', { name: 'Fechar' }).click();
 
   await go(page, 'Histórico');

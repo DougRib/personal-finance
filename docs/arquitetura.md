@@ -34,6 +34,15 @@ Vidro translúcido sobre um fundo em gradiente, nos temas claro e escuro. As tel
 | `Glass.tsx` | Superfície de vidro (desfoque na web e no iPhone) |
 | `Tap.tsx` | Tudo que é clicável: efeito ao passar o cursor e ao tocar |
 | `motion.tsx` | Entrada (`Appear`) e saída (`Presence`) suaves |
+| `Sheet.tsx` e `FormCard.tsx` | Janela dos formulários e os cartões que agrupam campos |
+| `Badge.tsx` | Selo de situação: vermelho, amarelo, verde ou neutro |
+| `Toaster.tsx` | Avisos de canto; a fila fica em `lib/toast.ts` |
+| `StatCard.tsx` | Cartão de um número, nos resumos das telas |
+
+- Gravação usa `useAction(ação, 'Mensagem')`: o aviso de sucesso ou de erro sai sozinho.
+  O `error` da folha é só para problema de preenchimento.
+- A gravidade de um alerta é regra de domínio (`alert.ts`): atrasada é vermelho; vencer em até 3 dias
+  ou usar 80% do limite é amarelo.
 
 - Algo que abre e fecha precisa de `Presence` em volta, senão some sem a animação de saída.
 - Em gráficos e listas, a chave de cada item é o identificador, nunca o nome: nomes se repetem enquanto os dados carregam.
